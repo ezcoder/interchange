@@ -8,18 +8,56 @@
 //
 // The parser buffers incomplete lines across chunk boundaries so split chunks
 // are handled correctly regardless of where chunk boundaries fall.
+//
+// When a `signal` is supplied, each `reader.read()` races against the signal so
+// a stalled stream is broken even if the underlying fetch body does not reject
+// its pending read on abort. Without this, a half-open connection (TCP keep-
+// alive that never delivers another byte, an intermediary proxy holding the
+// stream open) leaves `reader.read()` pending forever, and the harness's
+// inactivity/total timeout — which only aborts the signal — can never surface a
+// terminal event, hanging the whole reactor. Racing the read guarantees the
+// loop throws on abort so the caller's catch can yield the timeout error.
 
 const decoder = new TextDecoder();
 
+class SSEAbortError extends Error {
+  constructor() {
+    super("SSE read aborted");
+    this.name = "SSEAbortError";
+  }
+}
+
 export async function* parseSSE(
   stream: ReadableStream<Uint8Array>,
+  signal?: AbortSignal,
 ): AsyncIterable<string> {
   const reader = stream.getReader();
   let buffer = "";
 
+  // Resolve to a sentinel on abort so a pending read does not outlive the
+  // signal. Installed once and reused across reads; the listener is removed in
+  // the `finally` below.
+  let abortReject: (() => void) | null = null;
+  const abortPromise = new Promise<never>((_resolve, reject) => {
+    if (signal === undefined) return;
+    if (signal.aborted) {
+      reject(new SSEAbortError());
+      return;
+    }
+    abortReject = () => reject(new SSEAbortError());
+    signal.addEventListener("abort", abortReject, { once: true });
+  });
+  // Swallow the abort rejection if no read is currently awaiting it, so it does
+  // not surface as an unhandled rejection.
+  abortPromise.catch(() => undefined);
+
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      if (signal?.aborted) throw new SSEAbortError();
+      const { done, value } =
+        signal === undefined
+          ? await reader.read()
+          : await Promise.race([reader.read(), abortPromise]);
 
       if (done) {
         // Flush any remaining content in the buffer as a final line.
@@ -62,7 +100,19 @@ export async function* parseSSE(
       }
     }
   } finally {
-    reader.releaseLock();
+    if (signal !== undefined && abortReject !== null) {
+      signal.removeEventListener("abort", abortReject);
+    }
+    // If we are leaving because of an abort, the reader may still hold a pending
+    // read against a body that never settles; cancel it so the underlying
+    // connection is torn down rather than leaked. `releaseLock()` throws while a
+    // read is still outstanding, so on the abort path cancel and skip the
+    // release (cancel detaches the stream anyway).
+    if (signal?.aborted) {
+      reader.cancel().catch(() => undefined);
+    } else {
+      reader.releaseLock();
+    }
   }
 }
 

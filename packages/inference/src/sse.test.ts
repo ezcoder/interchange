@@ -130,4 +130,51 @@ describe("parseSSE", () => {
     const results = await collectSSE(stream);
     expect(results).toEqual(["one", "two", "three"]);
   });
+
+  // A stalled stream: the body never delivers another byte and never closes,
+  // so `reader.read()` would otherwise stay pending forever. Without a
+  // signal-aware read, the harness's inactivity timeout (which only aborts the
+  // signal) could not break the loop, hanging the whole reactor.
+  function makeStalledStream(): ReadableStream<Uint8Array> {
+    return new ReadableStream({
+      start() {
+        // Never enqueue, never close.
+      },
+    });
+  }
+
+  test("breaks out of a stalled read when the signal aborts", async () => {
+    const controller = new AbortController();
+    const stream = makeStalledStream();
+    const iterate = (async () => {
+      for await (const _data of parseSSE(stream, controller.signal)) {
+        // no events arrive
+      }
+    })();
+    // Abort after the read is pending; the loop must reject rather than hang.
+    controller.abort();
+    await expect(iterate).rejects.toThrow();
+  });
+
+  test("throws immediately when the signal is already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const stream = makeStalledStream();
+    const iterate = (async () => {
+      for await (const _data of parseSSE(stream, controller.signal)) {
+        // unreachable
+      }
+    })();
+    await expect(iterate).rejects.toThrow();
+  });
+
+  test("still yields normally when a signal is supplied but never aborts", async () => {
+    const controller = new AbortController();
+    const stream = makeStream(["data: one\n\ndata: two\n\n"]);
+    const results: string[] = [];
+    for await (const data of parseSSE(stream, controller.signal)) {
+      results.push(data);
+    }
+    expect(results).toEqual(["one", "two"]);
+  });
 });

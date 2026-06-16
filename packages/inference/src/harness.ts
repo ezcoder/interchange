@@ -444,7 +444,7 @@ async function* runSingleAttempt(
     armInactivity();
 
     try {
-      for await (const sseData of parseSSE(response.body)) {
+      for await (const sseData of parseSSE(response.body, fetchSignal)) {
         if (timeoutReason !== null) {
           // The timeout aborted the stream; bubble up the right error
           // shape rather than letting the abort masquerade as a
