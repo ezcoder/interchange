@@ -50,6 +50,16 @@ import { createDefaultRetryPolicy } from "./retry-policy";
 
 const logger = getLogger(["interchange", "inference", "harness"]);
 
+// Temporary diagnostic: when INTX_TRACE_SSE is set, log every SSE frame as it
+// arrives (relative time, byte length, parsed-event count, whether it re-armed
+// the inactivity timer, and a truncated payload preview). This is how we
+// confirm — against a real hang — whether a provider is dribbling content-free
+// keepalive frames that would otherwise evade the inactivity timeout.
+// Logs at debug level; enable INTX_TRACE_SSE plus debug logging to see frames.
+const TRACE_SSE =
+  process.env.INTX_TRACE_SSE === "1" || process.env.INTX_TRACE_SSE === "true";
+const SSE_TRACE_PREVIEW_CHARS = 200;
+
 /**
  * Default per-call inactivity timeout (ms). Two minutes is conservative
  * for reasoning-heavy models that emit `inference.thinking.delta` tokens
@@ -310,11 +320,17 @@ async function* runSingleAttempt(
     cancelInactivity?.();
     cancelInactivity = scheduler.setTimeout(() => {
       timeoutReason = "inactivity";
+      if (TRACE_SSE) {
+        logger.debug`[sse-trace] INACTIVITY TIMEOUT fired after ${String(inactivityTimeoutMs)}ms of no progress — aborting stream`;
+      }
       timeoutAbort.abort();
     }, inactivityTimeoutMs);
   };
   const cancelTotal = scheduler.setTimeout(() => {
     timeoutReason = "total";
+    if (TRACE_SSE) {
+      logger.debug`[sse-trace] TOTAL TIMEOUT fired after ${String(totalTimeoutMs)}ms — aborting stream`;
+    }
     timeoutAbort.abort();
   }, totalTimeoutMs);
   // Per-timer cancellers are idempotent (the production scheduler's
@@ -443,6 +459,13 @@ async function* runSingleAttempt(
     // surfaces the timeout error.
     armInactivity();
 
+    const streamOpenedAt = scheduler.now();
+    let lastFrameAt = streamOpenedAt;
+    let frameCount = 0;
+    if (TRACE_SSE) {
+      logger.debug`[sse-trace] stream open model=${model} inactivityMs=${String(inactivityTimeoutMs)} totalMs=${String(totalTimeoutMs)}`;
+    }
+
     try {
       for await (const sseData of parseSSE(response.body, fetchSignal)) {
         if (timeoutReason !== null) {
@@ -475,10 +498,29 @@ async function* runSingleAttempt(
           return;
         }
 
-        // Reset inactivity timer — we just got something from the wire.
-        armInactivity();
-
         const rawEvents = adapter.parseResponse(sseData);
+
+        if (TRACE_SSE) {
+          const now = scheduler.now();
+          const sinceLast = now - lastFrameAt;
+          const sinceOpen = now - streamOpenedAt;
+          lastFrameAt = now;
+          frameCount += 1;
+          const preview = sseData
+            .slice(0, SSE_TRACE_PREVIEW_CHARS)
+            .replace(/\s+/g, " ");
+          logger.debug`[sse-trace] frame#${String(frameCount)} +${String(sinceLast)}ms (t=${String(sinceOpen)}ms) bytes=${String(sseData.length)} parsedEvents=${String(rawEvents.length)} rearmsInactivity=${String(rawEvents.length > 0)} payload=${preview}`;
+        }
+
+        // Reset the inactivity timer on every frame that arrives from the wire.
+        // Bytes arriving means the connection is live and the provider is
+        // streaming — role-only openers, empty deltas, and finish_reason frames
+        // all parse to zero events but still indicate a healthy, progressing
+        // stream (notably for reasoning models and queued free-tier requests that
+        // emit such frames before the first content token). A genuinely dead /
+        // half-open socket delivers NO bytes at all; that case is handled by the
+        // abort-aware read in parseSSE, not by starving this timer.
+        armInactivity();
 
         for (const raw of rawEvents) {
           switch (raw.type) {

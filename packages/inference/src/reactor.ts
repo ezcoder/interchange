@@ -389,6 +389,12 @@ export function createReactor(config: ReactorConfig): Reactor {
     const p = (async () => {
       const maxRetries = 3;
       const defaultRetryMs = 60_000;
+      // Hard cap on how long we will silently block on a rate-limit retry.
+      // Providers (notably free tiers) commonly send a `retry-after` of many
+      // minutes when a usage window is exhausted; honoring that verbatim makes
+      // the agent look hung. If the provider asks for longer than this, we stop
+      // and surface the rate-limit instead of sleeping.
+      const maxRetryBackoffMs = 60_000;
 
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         const harnessOpts = buildHarnessOpts(
@@ -449,7 +455,8 @@ export function createReactor(config: ReactorConfig): Reactor {
           if (
             err.category === "quota_exhausted" &&
             attempt < maxRetries &&
-            !signal.aborted
+            !signal.aborted &&
+            (err.retryAfterMs ?? defaultRetryMs) <= maxRetryBackoffMs
           ) {
             const delayMs = err.retryAfterMs ?? defaultRetryMs;
             logger.warn`Rate limited (attempt ${String(attempt + 1)}/${String(maxRetries)}), retrying after ${String(delayMs)}ms`;
