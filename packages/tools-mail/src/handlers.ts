@@ -29,6 +29,12 @@ export type ToolHandler = (
 // Argument schemas
 // ---------------------------------------------------------------------------
 
+const WorkbenchMailboxRefArg = type({
+  kind: "string",
+  ref: "string",
+  "label?": "string",
+});
+
 const SendArgs = type({
   to: "string | string[]",
   "type?": InterchangeType,
@@ -36,6 +42,7 @@ const SendArgs = type({
   "payload?": "Record<string, unknown>",
   "subject?": "string",
   "inReplyTo?": "string",
+  "refs?": WorkbenchMailboxRefArg.array(),
 });
 
 const ReplyArgs = type({
@@ -98,6 +105,15 @@ export function makeMailSendHandler(transport: MessageTransport): ToolHandler {
     }
     if (args.inReplyTo !== undefined) {
       outbound.inReplyTo = args.inReplyTo;
+    }
+    if (args.refs !== undefined && args.refs.length > 0) {
+      const json = JSON.stringify(args.refs);
+      if (/[\r\n]/.test(json)) {
+        return errorResult(call.id, "refs must not contain CR or LF when encoded");
+      }
+      outbound.extensionHeaders = {
+        "X-Workbench-Refs": json,
+      };
     }
 
     let receipt;

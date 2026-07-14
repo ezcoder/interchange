@@ -108,6 +108,7 @@ export const OutboundMessagePayload = type({
   "correlationId?": "string",
   "sessionId?": "string",
   "tenantId?": "string",
+  "extensionHeaders?": "Record<string, string>",
 });
 
 export type OutboundMessagePayload = typeof OutboundMessagePayload.infer;

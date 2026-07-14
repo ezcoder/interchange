@@ -178,6 +178,7 @@ export async function executeSend(
     interchangeSchemaVersion: undefined,
     traceparent: undefined,
     tracestate: undefined,
+    extensionHeaders: message.extensionHeaders,
   };
 
   const rawBytes = assembleMessage(

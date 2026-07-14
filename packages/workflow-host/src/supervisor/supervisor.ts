@@ -2676,6 +2676,9 @@ function outboundMessageFromPayload(
   }
   if (payload.sessionId !== undefined) message.sessionId = payload.sessionId;
   if (payload.tenantId !== undefined) message.tenantId = payload.tenantId;
+  if (payload.extensionHeaders !== undefined) {
+    message.extensionHeaders = payload.extensionHeaders;
+  }
   if (payload.attachments !== undefined) {
     message.attachments = payload.attachments.map((a) => ({
       name: a.name,

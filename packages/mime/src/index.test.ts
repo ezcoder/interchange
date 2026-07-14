@@ -52,6 +52,7 @@ function makeHeaders(overrides?: Partial<MessageHeaders>): MessageHeaders {
     interchangeSchemaVersion: undefined,
     traceparent: undefined,
     tracestate: undefined,
+    extensionHeaders: undefined,
     ...overrides,
   };
 }
