@@ -178,6 +178,12 @@ export type OutboundMessage = {
 
   /** Tenant ID for the Interchange-Tenant-ID header. */
   tenantId?: string;
+
+  /**
+   * Additional MIME headers merged into the assembled frame after the
+   * standard Interchange headers. Values must be single-line (no CR/LF).
+   */
+  extensionHeaders?: Record<string, string>;
 };
 
 /**

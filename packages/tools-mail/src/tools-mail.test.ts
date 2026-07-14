@@ -405,6 +405,32 @@ describe("mail_send handler", () => {
 
     expect(result.isError).toBe(true);
   });
+
+  test("encodes refs as X-Workbench-Refs extension header on the outbound message", async () => {
+    const transport = makeMockTransport();
+    const handler = makeMailSendHandler(transport);
+    const refs = [{ kind: "artifact", ref: "art_1", label: "Open brief" }];
+
+    const result = await handler(
+      {
+        id: "s4",
+        name: "mail_send",
+        arguments: {
+          to: "user@test",
+          content: "Brief body",
+          refs,
+        },
+      },
+      signal,
+    );
+
+    expect(result.isError).toBeUndefined();
+    const sent = transport.getSentMessages()[0];
+    if (sent === undefined) throw new Error("no sent message");
+    expect(sent.extensionHeaders).toEqual({
+      "X-Workbench-Refs": JSON.stringify(refs),
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -45,6 +45,7 @@ export type MessageHeaders = {
   interchangeSchemaVersion: string | undefined;
   traceparent: string | undefined;
   tracestate: string | undefined;
+  extensionHeaders: Record<string, string> | undefined;
 };
 
 export type ConversationContent = {
@@ -319,6 +320,17 @@ function serializeMessageHeaders(
   }
   if (h.tracestate !== undefined) {
     out += hdr("tracestate", h.tracestate);
+  }
+
+  if (h.extensionHeaders !== undefined) {
+    const names = Object.keys(h.extensionHeaders).sort();
+    for (const name of names) {
+      const value = h.extensionHeaders[name];
+      if (value === undefined) continue;
+      assertHeaderSafe(name, "extension header name");
+      assertHeaderSafe(value, `extension header ${name}`);
+      out += hdr(name, value);
+    }
   }
 
   return out;

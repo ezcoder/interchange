@@ -178,6 +178,9 @@ function projectOutboundMessage(
   }
   if (message.sessionId !== undefined) payload.sessionId = message.sessionId;
   if (message.tenantId !== undefined) payload.tenantId = message.tenantId;
+  if (message.extensionHeaders !== undefined) {
+    payload.extensionHeaders = message.extensionHeaders;
+  }
   if (message.attachments !== undefined) {
     payload.attachments = message.attachments.map((a) => ({
       name: a.name,

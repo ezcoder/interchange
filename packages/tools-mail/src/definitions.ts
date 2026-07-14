@@ -42,6 +42,20 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
           type: "string",
           description: "Message-ID of the mail being replied to",
         },
+        refs: {
+          type: "array",
+          description:
+            "Optional structured entity references for the Workbench inbox Related row (encoded as X-Workbench-Refs).",
+          items: {
+            type: "object",
+            properties: {
+              kind: { type: "string" },
+              ref: { type: "string" },
+              label: { type: "string" },
+            },
+            required: ["kind", "ref"],
+          },
+        },
       },
       required: ["to", "content"],
     },
