@@ -1509,6 +1509,7 @@ export function createSessionService(deps: SessionServiceDeps): SessionService {
       interchangeSchemaVersion: undefined,
       traceparent: undefined,
       tracestate: undefined,
+      extensionHeaders: undefined,
     };
 
     const signedContent = assembleSignedContent({
