@@ -290,7 +290,7 @@ describe("turnToEvent", () => {
     expect(turnToEvent(baseTurn)).toBeNull();
   });
 
-  test("returns null for turns with no displayable parts", () => {
+  test("returns a turn event for reasoning-only parts (reload trace)", () => {
     const event = turnToEvent({
       ...baseTurn,
       parts: [
@@ -303,7 +303,10 @@ describe("turnToEvent", () => {
         },
       ],
     });
-    expect(event).toBeNull();
+    expect(event).not.toBeNull();
+    if (!event || event.kind !== "turn") return;
+    expect(event.reasoning).toBe("some internal reasoning");
+    expect(event.content).toBe("");
   });
 
   test("sets isError and fallback content for failed turns", () => {
