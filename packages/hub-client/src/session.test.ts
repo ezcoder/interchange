@@ -293,7 +293,7 @@ describe("hydration", () => {
     expect(ids).toContain("mail_inbound");
   });
 
-  test("skips turns that produce no displayable event", async () => {
+  test("hydrates reasoning-only turns for reload trace", async () => {
     const reasoningOnlyTurn = makeTurn({
       parts: [
         {
@@ -319,7 +319,12 @@ describe("hydration", () => {
     session.start();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(session.events).toHaveLength(0);
+    expect(session.events).toHaveLength(1);
+    const ev = session.events[0];
+    expect(ev?.kind).toBe("turn");
+    if (ev?.kind === "turn") {
+      expect(ev.reasoning).toBe("internal");
+    }
   });
 
   test("sorts events by timestamp", async () => {

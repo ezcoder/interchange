@@ -29,6 +29,8 @@ export type InstanceEvent =
       errors?: { category: string; message: string }[];
       toolCalls?: ToolCallEvent[];
       toolErrors?: { name: string; content: string }[];
+      /** Persisted thinking / reasoning for this turn (from turn_part rows). */
+      reasoning?: string;
     };
 
 export type ToolCallEvent = {

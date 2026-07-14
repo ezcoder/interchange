@@ -60,6 +60,7 @@ export const TurnCommittedEvent = type({
       name: "string",
       content: "string",
     }).array(),
+    "reasoning?": "string",
   },
 });
 export type TurnCommittedEvent = typeof TurnCommittedEvent.infer;

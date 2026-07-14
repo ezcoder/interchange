@@ -107,6 +107,7 @@ export function createInstanceSession(opts: {
         errors,
         toolCalls,
         toolErrors,
+        reasoning,
       } = turnEvent.data;
 
       const isError = hadError || status === "failed";
@@ -118,7 +119,14 @@ export function createInstanceSession(opts: {
         sseBuffer.some((e) => e.kind === "turn" && e.turnId === turnId);
 
       if (!alreadyInEvents && !alreadyInBuffer) {
-        if (text || isError || toolCalls.length > 0 || toolErrors.length > 0) {
+        const committedReasoning = (reasoning ?? "").trim();
+        if (
+          text ||
+          isError ||
+          toolCalls.length > 0 ||
+          toolErrors.length > 0 ||
+          committedReasoning !== ""
+        ) {
           const newEvent: InstanceEvent = {
             kind: "turn",
             turnId,
@@ -129,6 +137,9 @@ export function createInstanceSession(opts: {
             ...(errors.length > 0 ? { errors } : {}),
             ...(toolCalls.length > 0 ? { toolCalls } : {}),
             ...(toolErrors.length > 0 ? { toolErrors } : {}),
+            ...(committedReasoning !== ""
+              ? { reasoning: reasoning ?? "" }
+              : {}),
           };
           // Inline push/buffer instead of pushOrBuffer to avoid a double
           // onChange — this handler always calls onChange at the end for

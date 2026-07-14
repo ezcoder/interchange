@@ -31,6 +31,7 @@ export type TurnFinalized = {
   errors: { category: string; message: string }[];
   toolCalls: TurnToolCall[];
   toolErrors: { name: string; content: string }[];
+  reasoning: string;
 };
 
 export type EventCollector = {
@@ -72,6 +73,7 @@ export function createEventCollector(
   // from inference.done (not thinking/reasoning) are included. Reset on each
   // new turn.
   let accumulatedText = "";
+  let accumulatedReasoning = "";
   // In-progress text from inference.text.delta events during the current
   // inference step. Reset on inference.done (when accumulatedText takes over).
   let streamingText = "";
@@ -207,6 +209,7 @@ export function createEventCollector(
     finalized = false;
     pendingError = false;
     accumulatedText = "";
+    accumulatedReasoning = "";
     streamingText = "";
     turnHadError = false;
     accumulatedErrors = [];
@@ -234,6 +237,10 @@ export function createEventCollector(
           await insertPart("text", block.text, null);
           break;
         case "thinking":
+          accumulatedReasoning +=
+            accumulatedReasoning.length > 0
+              ? `\n\n${block.thinking}`
+              : block.thinking;
           await insertPart("reasoning", block.thinking, null);
           break;
         case "redacted_thinking":
@@ -359,6 +366,7 @@ export function createEventCollector(
         errors: [...accumulatedErrors],
         toolCalls: [...accumulatedToolCalls],
         toolErrors: [...accumulatedToolErrors],
+        reasoning: accumulatedReasoning,
       });
     }
 

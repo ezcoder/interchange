@@ -671,7 +671,7 @@ describe("EventCollector", () => {
       expect(at(notifications, 0).hadError).toBe(false);
     });
 
-    test("callback excludes thinking blocks from text", async () => {
+    test("callback carries thinking blocks as reasoning, not text", async () => {
       await notifyCollector.onEvent(
         event("inference.start", 1, { model: "gpt-4" }),
       );

@@ -203,10 +203,18 @@ export function turnToEvent(turn: InferenceTurnResponse): InstanceEvent | null {
     }
   }
 
+  const reasoningParts = turn.parts.filter(
+    (p): p is typeof p & { content: string } =>
+      p.type === "reasoning" &&
+      typeof p.content === "string" &&
+      p.content.length > 0,
+  );
+  const reasoning = reasoningParts.map((p) => p.content).join("\n\n");
+
   const rawContent = textParts.map((p) => p.content).join("");
   const isError = turn.status === "failed";
 
-  if (errors.length === 0 && toolCalls.length === 0) {
+  if (errors.length === 0 && toolCalls.length === 0 && reasoning.length === 0) {
     return null;
   }
 
@@ -222,5 +230,6 @@ export function turnToEvent(turn: InferenceTurnResponse): InstanceEvent | null {
     ...(errors.length > 0 ? { errors } : {}),
     ...(toolCalls.length > 0 ? { toolCalls } : {}),
     ...(toolErrors.length > 0 ? { toolErrors } : {}),
+    ...(reasoning.length > 0 ? { reasoning } : {}),
   };
 }
