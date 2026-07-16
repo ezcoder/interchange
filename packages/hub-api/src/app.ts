@@ -28,6 +28,7 @@ import { createRoleRoutes, createRoleAssignRoutes } from "./routes/roles";
 import { createGrantRoutes, createEvaluateRoutes } from "./routes/grants";
 import { createAgentRoutes } from "./routes/agents";
 import { createInstanceRoutes } from "./routes/instances";
+import type { ResolveInstanceLaunchTools } from "./routes/instances";
 import { createWorkflowRoutes } from "./routes/workflows";
 import { createApprovalRoutes } from "./routes/approvals";
 import { createWalletRoutes } from "./routes/wallets";
@@ -79,6 +80,8 @@ export type MountHubRoutesDeps = {
   sidecarRouter: SidecarRouter;
   sessionService: SessionService;
   eventCollectors: EventCollectorRegistry;
+  /** Host policy for model-visible tools on generic instance launches. */
+  resolveInstanceLaunchTools?: ResolveInstanceLaunchTools;
   grantStore?: GrantStore;
   conditionRegistry?: ConditionRegistry;
   sidecarWsHandler?: Handler<AppEnv>;
@@ -118,6 +121,7 @@ export function mountHubRoutes(
     sidecarRouter,
     sessionService,
     eventCollectors,
+    resolveInstanceLaunchTools,
     sidecarWsHandler,
     assetService,
     repoStore,
@@ -243,6 +247,7 @@ export function mountHubRoutes(
       grantStore,
       conditionRegistry,
       requireGrant,
+      ...(resolveInstanceLaunchTools ? { resolveInstanceLaunchTools } : {}),
     }),
   );
 
@@ -364,6 +369,8 @@ export type CreateAppOpts = {
   sidecarRouter: SidecarRouter;
   sessionService: SessionService;
   eventCollectors: EventCollectorRegistry;
+  /** Host policy for model-visible tools on generic instance launches. */
+  resolveInstanceLaunchTools?: ResolveInstanceLaunchTools;
   grantStore?: GrantStore;
   sidecarWsHandler?: Handler<AppEnv>;
   assetService: AssetService | null;
@@ -383,6 +390,7 @@ export function createApp({
   sidecarRouter,
   sessionService,
   eventCollectors,
+  resolveInstanceLaunchTools,
   grantStore,
   sidecarWsHandler,
   assetService,
@@ -407,6 +415,7 @@ export function createApp({
     sidecarRouter,
     sessionService,
     eventCollectors,
+    ...(resolveInstanceLaunchTools ? { resolveInstanceLaunchTools } : {}),
     assetService,
     repoStore,
     maxTarballBytes,

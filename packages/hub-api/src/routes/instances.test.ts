@@ -6,7 +6,7 @@ import {
   assembleMessage,
   type MessageHeaders,
 } from "@intx/mime";
-import type { GrantRule } from "@intx/types/authz";
+import type { GrantRule, GrantStore } from "@intx/types/authz";
 import { base64Encode } from "@intx/types";
 import type { SessionStatus } from "@intx/types";
 import type {
@@ -1560,5 +1560,144 @@ describe("POST /agents/instances seeds creator agent-state grant", () => {
     const instanceRow = inserts.find((i) => i.table === "agent_instance")
       ?.rows[0];
     expect(instanceRow?.["modelPreferences"]).toEqual(preferences);
+  });
+
+  test("persists and deploys host-resolved tools with pinned packages", async () => {
+    const inserts: TableInsert[] = [];
+    const agent = makeAgentDef();
+    agent["capabilities"] = {
+      tools: ["@workbench/tools-example/example:list_items"],
+    };
+    agent["toolPackages"] = [
+      { name: "@workbench/tools-example", version: "^0.1.0" },
+    ];
+
+    let deployedTools: unknown;
+    let deployedPins: unknown;
+    let deployedGrants: unknown;
+    const sessionService: SessionService = {
+      stageWorkflowStep: async () => undefined,
+      deployInstanceAtHead: async (params) => {
+        deployedTools = params.config.tools;
+        deployedPins = params.toolPackagePins;
+        deployedGrants = params.config.grants;
+        return { publicKey: "pk-instance-mock" };
+      },
+      deployWorkflowDefinition: () => {
+        throw new Error("mock: deployWorkflowDefinition not implemented");
+      },
+      deploySingleStepAtHead: () => {
+        throw new Error("mock: deploySingleStepAtHead not implemented");
+      },
+      sendUserMessage: () => {
+        throw new Error("mock: sendUserMessage not implemented");
+      },
+      endSession: () => {
+        throw new Error("mock: endSession not implemented");
+      },
+    };
+
+    const db = createLaunchMockDB({
+      agent,
+      credential: makeCredential(),
+      model: makeCatalogModel(),
+      modelProvider: makeCatalogProvider(),
+      modelOffering: makeCatalogOffering(),
+      inserts,
+    });
+
+    const resolverCalls: unknown[] = [];
+    const tool = {
+      name: "example__list_items",
+      description: "List example items",
+      inputSchema: { type: "object", properties: {} },
+    };
+    const baseGrantStore = createLaunchGrantStore();
+    const grantStore: GrantStore = {
+      collectGrants: async (principalId, tenantId) => {
+        const grants = await baseGrantStore.collectGrants(
+          principalId,
+          tenantId,
+        );
+        const toolGrantWasPersisted = inserts
+          .filter((insert) => insert.table === "grant")
+          .flatMap((insert) => insert.rows)
+          .some(
+            (row) =>
+              row["principalId"] === principalId &&
+              row["resource"] === "tool:example__list_items",
+          );
+        if (!toolGrantWasPersisted) return grants;
+        return [
+          ...grants,
+          makeGrant({
+            id: "grt-example-tool",
+            resource: "tool:example__list_items",
+            action: "invoke",
+            origin: "system",
+            principalId,
+          }),
+        ];
+      },
+      collectGrantsInChain: (principalId, tenantId) =>
+        baseGrantStore.collectGrantsInChain(principalId, tenantId),
+    };
+    const app = createApp({
+      getSession: createMockGetSession(USER_ID),
+      authHandler: () => new Response("", { status: 404 }),
+      db,
+      grantStore,
+      sidecarRouter: createMockSidecarRouter(),
+      sessionService,
+      eventCollectors: createCapturingEventCollectors(),
+      resolveInstanceLaunchTools: (args) => {
+        resolverCalls.push(args);
+        return [tool, tool];
+      },
+      assetService: null,
+      repoStore: null,
+      maxTarballBytes: 10_000_000,
+    });
+
+    const res = await app.request(
+      `/api/tenants/${TENANT_ID}/agents/instances`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ agentId: AGENT_DEF_ID }),
+      },
+    );
+
+    expect(res.status).toBe(201);
+    expect(resolverCalls).toEqual([
+      { agentId: AGENT_DEF_ID, capabilities: agent["capabilities"] },
+    ]);
+    expect(deployedTools).toEqual([tool]);
+    expect(deployedPins).toEqual(agent["toolPackages"]);
+    expect(deployedGrants).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          resource: "tool:example__list_items",
+          action: "invoke",
+          origin: "system",
+        }),
+      ]),
+    );
+
+    const systemToolGrants = inserts
+      .filter((insert) => insert.table === "grant")
+      .flatMap((insert) => insert.rows)
+      .filter(
+        (row) =>
+          row["origin"] === "system" &&
+          row["resource"] === "tool:example__list_items",
+      );
+    expect(systemToolGrants).toHaveLength(1);
+    expect(systemToolGrants[0]).toMatchObject({
+      tenantId: TENANT_ID,
+      action: "invoke",
+      effect: "allow",
+      expiresAt: null,
+    });
   });
 });

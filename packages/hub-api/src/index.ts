@@ -21,3 +21,4 @@ export {
 } from "./middleware/tenant";
 export type { AppEnv, TenantEnv, TenantRow, PrincipalRow } from "./context";
 export type { GetSession, SessionInfo, SessionUser } from "./session";
+export type { ResolveInstanceLaunchTools } from "./routes/instances";

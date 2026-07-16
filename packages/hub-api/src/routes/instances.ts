@@ -40,7 +40,7 @@ import {
   paginatedSchema,
 } from "@intx/types";
 import type { GrantEffect, GrantOrigin, ProviderPreference } from "@intx/types";
-import type { CryptoProvider } from "@intx/types/runtime";
+import type { CryptoProvider, ToolDefinition } from "@intx/types/runtime";
 import {
   SessionLaunchError,
   type EventCollectorRegistry,
@@ -100,7 +100,20 @@ export type CreateInstanceRoutesDeps = {
   grantStore: GrantStore;
   conditionRegistry: ConditionRegistry;
   requireGrant: RequireGrant;
+  resolveInstanceLaunchTools?: ResolveInstanceLaunchTools;
 };
+
+/**
+ * Resolve the host-approved model-visible tools for an agent definition.
+ * Every returned tool is persisted as a system-origin invoke grant on the
+ * instance principal so the initial deploy and later reconnects authorize the
+ * same surface. Hosts that do not supply a resolver retain the package-only
+ * Interchange launch behavior.
+ */
+export type ResolveInstanceLaunchTools = (args: {
+  agentId: string;
+  capabilities: unknown;
+}) => readonly ToolDefinition[];
 
 export function createInstanceRoutes({
   db,
@@ -110,6 +123,7 @@ export function createInstanceRoutes({
   grantStore,
   conditionRegistry,
   requireGrant,
+  resolveInstanceLaunchTools,
 }: CreateInstanceRoutesDeps): Hono<TenantEnv> {
   const app = new Hono<TenantEnv>();
 
@@ -293,6 +307,30 @@ export function createInstanceRoutes({
       const now = new Date();
       const INVOKER_GRANT_TTL_MS = 24 * 60 * 60 * 1000;
       const invokerExpiresAt = new Date(now.getTime() + INVOKER_GRANT_TTL_MS);
+      const resolvedTools =
+        resolveInstanceLaunchTools?.({
+          agentId: row.id,
+          capabilities: row.capabilities,
+        }) ?? [];
+      const tools = [
+        ...new Map(resolvedTools.map((tool) => [tool.name, tool])).values(),
+      ];
+
+      for (const { name } of tools) {
+        grantRows.push({
+          id: generateId("grant"),
+          tenantId: tenant.id,
+          principalId: instancePrincipalId,
+          resource: `tool:${name}`,
+          action: "invoke",
+          effect: "allow",
+          conditions: null,
+          origin: "system",
+          expiresAt: null,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
 
       const parsedGrantReqs = GrantRequirements(row.grantRequirements ?? []);
       if (parsedGrantReqs instanceof type.errors) {
@@ -543,7 +581,7 @@ export function createInstanceRoutes({
             principalId: instancePrincipalId,
             agentAddress,
             systemPrompt: row.systemPrompt,
-            tools: [],
+            tools,
             grants,
             sources,
             defaultSource,
