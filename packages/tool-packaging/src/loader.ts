@@ -469,7 +469,11 @@ export function createToolLoader(config: LoaderConfig): ToolLoader {
     field: "tools" | "directors";
   }): Promise<object> {
     const { entry, pkgDir, entryRel, field } = args;
-    const entryAbs = path.resolve(pkgDir, entryRel);
+    // Callers may configure the sidecar data/store directory with a relative
+    // path. Normalize the package root before comparing it with the resolved
+    // entry so the containment check compares like-for-like absolute paths.
+    const resolvedPkgDir = path.resolve(pkgDir);
+    const entryAbs = path.resolve(resolvedPkgDir, entryRel);
     // `entryRel` originates from the tarball's `package.json` and
     // crosses the trust boundary into the sidecar process. `..` or an
     // absolute path inside `entryRel` would let a malicious tarball
@@ -492,10 +496,10 @@ export function createToolLoader(config: LoaderConfig): ToolLoader {
     // disk — the sidecar runs on Linux and macOS only; Windows
     // path-separator handling (drive letters, mixed `/` and `\\`,
     // case-insensitive comparison) is out of scope.
-    const containmentRoot = pkgDir.endsWith(path.sep)
-      ? pkgDir
-      : pkgDir + path.sep;
-    if (entryAbs !== pkgDir && !entryAbs.startsWith(containmentRoot)) {
+    const containmentRoot = resolvedPkgDir.endsWith(path.sep)
+      ? resolvedPkgDir
+      : resolvedPkgDir + path.sep;
+    if (entryAbs !== resolvedPkgDir && !entryAbs.startsWith(containmentRoot)) {
       throw new ToolLoaderError({
         category: "package.entry.invalid",
         message: `${entry.name}@${entry.version} interchange.${field} entry path ${JSON.stringify(entryRel)} escapes the package directory`,
@@ -512,7 +516,7 @@ export function createToolLoader(config: LoaderConfig): ToolLoader {
     let realPkgDir: string;
     let realEntryAbs: string;
     try {
-      realPkgDir = await fs.realpath(pkgDir);
+      realPkgDir = await fs.realpath(resolvedPkgDir);
       realEntryAbs = await fs.realpath(entryAbs);
     } catch (err) {
       throw new ToolLoaderError({

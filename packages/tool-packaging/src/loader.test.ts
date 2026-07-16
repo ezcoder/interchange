@@ -230,6 +230,48 @@ describe("createToolLoader", () => {
     expect(loaded[0]?.factories[0]?.id).toBe("@vendor/leaf/main");
   });
 
+  test("loads an entry when the instance scratch directory is relative", async () => {
+    const cache = createTarballCache({
+      rootDir: cacheDir,
+      maxBytes: 10_000_000,
+    });
+    const fixture = await packFixture({
+      name: "@vendor/tools-relative",
+      version: "1.0.0",
+      interchangeToolsRelPath: "./dist/interchange-tools.js",
+      entryModuleSource: "// stub; importer is faked",
+    });
+    const loader = createToolLoader({
+      cache,
+      registries: new Map([["npmjs", { url: "https://r.test" }]]),
+      host: { os: "linux", cpu: "x64" },
+      fetchTarball: async () => fixture.bytes,
+      importModule: async () => ({
+        main: makeFakeFactory("@vendor/tools-relative/main"),
+      }),
+    });
+
+    const loaded = await loader.loadManifest({
+      manifest: {
+        schemaVersion: "1",
+        topLevel: [{ name: "@vendor/tools-relative", version: "1.0.0" }],
+        entries: [
+          {
+            name: "@vendor/tools-relative",
+            version: "1.0.0",
+            integrity: fixture.integrity,
+            source: { kind: "registry", registry: "npmjs" },
+          },
+        ],
+      },
+      instanceScratchDir: path.relative(process.cwd(), instanceDir),
+      assetRoot,
+      assetMounts: new Map(),
+    });
+
+    expect(loaded[0]?.factories[0]?.id).toBe("@vendor/tools-relative/main");
+  });
+
   test("rejects a non-positive registryFetchTimeoutMs", () => {
     const cache = createTarballCache({
       rootDir: cacheDir,
