@@ -1459,6 +1459,7 @@ export async function fireMailTrigger(
     interchangeSchemaVersion: undefined,
     traceparent: undefined,
     tracestate: undefined,
+    extensionHeaders: undefined,
   };
   const signedContent = assembleSignedContent({
     kind: "conversation",

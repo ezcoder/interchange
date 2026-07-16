@@ -262,6 +262,7 @@ function assembleConversationMessage(to: string, text: string): Uint8Array {
       interchangeSchemaVersion: undefined,
       traceparent: undefined,
       tracestate: undefined,
+      extensionHeaders: undefined,
     },
     signedContent,
     new Uint8Array([0]),
