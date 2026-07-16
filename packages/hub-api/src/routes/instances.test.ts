@@ -857,6 +857,7 @@ describe("POST /agents/instances/:instanceId/mail attachments", () => {
           interchangeSchemaVersion: undefined,
           traceparent: undefined,
           tracestate: undefined,
+          extensionHeaders: undefined,
         };
         const raw = assembleMessage(
           headers,

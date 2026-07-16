@@ -344,6 +344,7 @@ function assembleConversationMessage(to: string, text: string): Uint8Array {
     interchangeSchemaVersion: undefined,
     traceparent: undefined,
     tracestate: undefined,
+    extensionHeaders: undefined,
   };
   const signedContent = assembleSignedContent({ kind: "conversation", text });
   return assembleMessage(headers, signedContent, new Uint8Array([0]));
