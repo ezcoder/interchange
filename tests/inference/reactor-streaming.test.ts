@@ -594,8 +594,9 @@ describe("createReactor — inference path [wire-driven]", () => {
       const stream = harness.scenario.createStream();
       harness.scenario.whenRequestMatches(() => true, stream);
 
-      // Emit text one token at a time so multiple inference.text.delta events
-      // fire through the reactor before the terminal inference.done.
+      // Emit text one token at a time. The retry wrapper withholds an attempt
+      // until its terminal event and coalesces adjacent deltas before the
+      // reactor observes them.
       const tokens = ["Hel", "lo, ", "wor", "ld!"];
       stream.enqueueAt(10, wire.anthropic.messageStart());
       stream.enqueueAt(
@@ -640,9 +641,9 @@ describe("createReactor — inference path [wire-driven]", () => {
         (e): e is Extract<InferenceEvent, { type: "inference.text.delta" }> =>
           e.type === "inference.text.delta",
       );
-      expect(deltas.length).toBe(tokens.length);
-      const deltaTokens = deltas.map((d) => d.data.token);
-      expect(deltaTokens).toEqual(tokens);
+      expect(deltas).toHaveLength(1);
+      expect(deltas[0]?.data.token).toBe(tokens.join(""));
+      expect(deltas[0]?.data.partial.text).toBe(tokens.join(""));
 
       const inferDone = getEvent(events, "inference.done");
       expect(inferDone.data.turn.content[0]).toEqual({

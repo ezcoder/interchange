@@ -47,6 +47,7 @@ import {
   ProtocolMismatchError,
 } from "./errors";
 import { createDefaultRetryPolicy } from "./retry-policy";
+import { createAttemptEventBuffer } from "./attempt-event-buffer";
 
 const logger = getLogger(["interchange", "inference", "harness"]);
 
@@ -1197,8 +1198,11 @@ async function* runSingleAttempt(
  * partials must pin a custom non-buffering wrapper — no streaming-
  * partials emission API exists today.
  *
- * The buffer is per-call and bounded by the size of one attempt's
- * event stream — no cross-call accumulation.
+ * The buffer is per-call and bounded by the semantic content of one attempt —
+ * no cross-call accumulation. Adjacent streaming deltas are compacted into
+ * one exact concatenated delta carrying the latest full partial. Without that
+ * compaction, retaining every full-prefix partial makes a character-granular
+ * response quadratic in memory before the attempt can terminate.
  *
  * Caller-visible seqs stay contiguous across retries. Each attempt
  * runs against a private seq allocator; on flush the wrapper
@@ -1277,7 +1281,7 @@ export async function* runInference(
   const signal = opts.signal;
 
   for (let attempt = 1; ; attempt++) {
-    const buffered: InferenceEvent[] = [];
+    const buffered = createAttemptEventBuffer();
     let terminalError: InferenceError | undefined;
 
     // Per-attempt private allocator. `runSingleAttempt` allocates a
@@ -1307,7 +1311,9 @@ export async function* runInference(
       // Successful attempt. Re-stamp the buffer with caller-visible
       // seqs (the private allocator's values are discarded) and
       // flush in order.
-      for (const event of buffered) yield { ...event, seq: opts.nextSeq() };
+      for (const event of buffered.events()) {
+        yield { ...event, seq: opts.nextSeq() };
+      }
       return;
     }
 
@@ -1335,7 +1341,9 @@ export async function* runInference(
       // Flush the buffer (including the terminal inference.error)
       // with re-stamped caller-visible seqs and return. No
       // `inference.retry` event is emitted on the abort path.
-      for (const event of buffered) yield { ...event, seq: opts.nextSeq() };
+      for (const event of buffered.events()) {
+        yield { ...event, seq: opts.nextSeq() };
+      }
       return;
     }
 

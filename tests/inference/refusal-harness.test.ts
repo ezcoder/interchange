@@ -121,7 +121,12 @@ describe("runInference — refusal event routing through the harness", () => {
     const refusalDeltas = events.filter(
       (e) => e.type === "inference.refusal.delta",
     );
-    expect(refusalDeltas).toHaveLength(3);
+    expect(refusalDeltas).toHaveLength(1);
+    const refusalDelta = refusalDeltas[0];
+    if (refusalDelta?.type !== "inference.refusal.delta") {
+      throw new Error("expected a refusal delta");
+    }
+    expect(refusalDelta.data.token).toBe("I cannot help with that request.");
 
     const turn = finalTurn(events);
     const kinds = turn.content.map((b) => b.type);
