@@ -120,6 +120,18 @@ function assertHeaderValueSafe(name: string, value: string): void {
   }
 }
 
+function createUploadBody(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  // TypeScript 6 models a general Uint8Array as potentially backed by a
+  // SharedArrayBuffer, while fetch only admits ArrayBuffer-backed views as a
+  // BodyInit. Reuse the ordinary ArrayBuffer when possible; otherwise take a
+  // byte-for-byte snapshot into one. This keeps the raw upload body portable
+  // across browser, Bun, and Node fetch implementations without a type cast.
+  if (bytes.buffer instanceof ArrayBuffer) {
+    return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  }
+  return bytes.slice();
+}
+
 /**
  * Upload bytes to the Gemini Files API and return the file URI.
  *
@@ -169,7 +181,7 @@ export async function uploadGoogleGenAIFile(
   const init: RequestInit = {
     method: "POST",
     headers,
-    body: opts.bytes,
+    body: createUploadBody(opts.bytes),
   };
   // `RequestInit.signal` is typed as `AbortSignal | null` under
   // `exactOptionalPropertyTypes`; only attach the property when

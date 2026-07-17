@@ -95,7 +95,11 @@ describe("uploadGoogleGenAIFile", () => {
       throw new Error("expected the helper to pass an init object to fetch");
     }
     expect(init.method).toBe("POST");
-    expect(init.body).toBe(bytes);
+    if (!(init.body instanceof Uint8Array)) {
+      throw new Error("expected the upload body to be a Uint8Array");
+    }
+    expect(init.body).toEqual(bytes);
+    expect(init.body.buffer).toBe(bytes.buffer);
     const headers = HeadersRecord.assert(init.headers);
     expect(headers["Content-Type"]).toBe("application/pdf");
     expect(headers["X-Goog-Upload-Protocol"]).toBe("raw");
@@ -111,6 +115,35 @@ describe("uploadGoogleGenAIFile", () => {
     expect(result.sizeBytes).toBe(4193);
     expect(result.name).toBe("files/ub8ska7qvvn2");
     expect(result.state).toBe("ACTIVE");
+  });
+
+  test("snapshots SharedArrayBuffer-backed bytes into a fetch-safe body", async () => {
+    const recorded: { init?: RequestInit } = {};
+    const fakeFetch: UploadGoogleGenAIFileFetch = (_input, init) => {
+      if (init !== undefined) recorded.init = init;
+      return Promise.resolve(
+        new Response(JSON.stringify(fixtureUploadResponse()), { status: 200 }),
+      );
+    };
+    const shared = new SharedArrayBuffer(5);
+    const sharedBytes = new Uint8Array(shared);
+    sharedBytes.set([9, 1, 2, 3, 8]);
+
+    await uploadGoogleGenAIFile({
+      apiKey: "k",
+      mimeType: "application/pdf",
+      displayName: "x.pdf",
+      bytes: sharedBytes.subarray(1, 4),
+      fetch: fakeFetch,
+    });
+
+    const body = recorded.init?.body;
+    if (!(body instanceof Uint8Array)) {
+      throw new Error("expected the upload body to be a Uint8Array");
+    }
+    expect(body).toEqual(new Uint8Array([1, 2, 3]));
+    expect(body.buffer).toBeInstanceOf(ArrayBuffer);
+    expect(body.buffer).not.toBe(shared);
   });
 
   test("omits the signal property when none is supplied", async () => {
