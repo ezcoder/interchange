@@ -69,6 +69,8 @@ without overwhelming the conversation or the model.
   wired against `@intx/tools-posix` and
   `@intx/tools-lsp` to read, write, and reason about a real
   codebase. Demonstrates the public surface end-to-end.
+- [`ripcat-swell-watch`](./ripcat-swell-watch/README.md) — a scheduled local
+  action workflow that keeps observed-swell monitoring outside the iOS app.
 
 ## Multi-agent demos
 

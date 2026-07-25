@@ -2,18 +2,6 @@ import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { getConfig, getLogger, resetSync, setup } from "./index";
 import { installDefaultConsoleSink } from "./default-sink";
 
-// Snapshot taken at test-file load, before any beforeEach hooks run. This is
-// the only point at which we can observe the side effect at the bottom of
-// `default-sink.ts` directly; the hooks below reset and reinstall manually
-// for the per-test scenarios.
-//
-// Order-sensitive: any future test file in this directory that calls
-// `resetSync()` at top level *before* this file imports will null this
-// snapshot. The "importing the module installs a config" test below would
-// then throw with a misleading error pointing at this file rather than the
-// real cause.
-const moduleLoadConfig = getConfig();
-
 describe("default console sink", () => {
   const warnCaptured: string[] = [];
   /* eslint-disable no-console -- intentional spy on console.warn */
@@ -36,12 +24,24 @@ describe("default console sink", () => {
   /* eslint-enable no-console */
 
   test("importing the module installs a config with the default sink", () => {
-    if (!moduleLoadConfig) {
-      throw new Error(
-        "default-sink module-load side effect did not populate getConfig()",
-      );
-    }
-    expect(Object.keys(moduleLoadConfig.sinks)).toEqual(["default"]);
+    const child = Bun.spawnSync({
+      cmd: [
+        process.execPath,
+        "--conditions=intx-src",
+        "-e",
+        [
+          'import { getConfig } from "./packages/log/src/index.ts";',
+          "const config = getConfig();",
+          'if (!config || Object.keys(config.sinks).join(",") !== "default")',
+          '  throw new Error("module-load default sink was not installed");',
+        ].join("\n"),
+      ],
+      cwd: `${import.meta.dir}/../../..`,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+
+    expect(child.exitCode).toBe(0);
   });
 
   test("warn lands on console.warn through the default sink", () => {

@@ -1,5 +1,6 @@
 {
   "lockfileVersion": 1,
+  "configVersion": 0,
   "workspaces": {
     "": {
       "name": "interchange",
@@ -245,6 +246,14 @@
         "@intx/tools-mail": "workspace:*",
         "@intx/tools-posix": "workspace:*",
         "@intx/types": "workspace:*",
+      },
+    },
+    "examples/ripcat-swell-watch": {
+      "name": "@intx/example-ripcat-swell-watch",
+      "version": "0.2.2",
+      "dependencies": {
+        "@intx/log": "workspace:*",
+        "@intx/workflow": "workspace:*",
       },
     },
     "packages/agent": {
@@ -862,6 +871,8 @@
     "@intx/example-posix-demo": ["@intx/example-posix-demo@workspace:examples/posix-demo"],
 
     "@intx/example-ring-demo": ["@intx/example-ring-demo@workspace:examples/ring-demo"],
+
+    "@intx/example-ripcat-swell-watch": ["@intx/example-ripcat-swell-watch@workspace:examples/ripcat-swell-watch"],
 
     "@intx/harness": ["@intx/harness@workspace:packages/harness"],
 
