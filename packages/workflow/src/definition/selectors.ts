@@ -3,7 +3,7 @@
 // `input`, `reads`, and `writes` on a workflow step are *data*, not
 // code. The DAG must be statically inspectable so the deploy-time
 // capability-surface walker can compute the grant union without
-// executing user code. The four selector shapes below are the entire
+// executing user code. The selector shapes below are the entire
 // vocabulary.
 
 /**
@@ -37,6 +37,16 @@ export interface MergeSelector {
 }
 
 /**
+ * Build an object whose keys preserve the identity of independently
+ * selected values. Unlike `merge`, overlapping keys inside those values
+ * cannot replace one another because each value is stored under its own
+ * definition-time key.
+ */
+export interface ObjectSelector {
+  object: Readonly<Record<string, Selector>>;
+}
+
+/**
  * Embed a constant value into the input. Used for fan-out parameters
  * the workflow author wants to commit to at definition time.
  */
@@ -48,6 +58,7 @@ export type Selector =
   | FromSelector
   | ProjectSelector
   | MergeSelector
+  | ObjectSelector
   | LiteralSelector;
 
 export function isFromSelector(s: Selector): s is FromSelector {
@@ -58,6 +69,9 @@ export function isProjectSelector(s: Selector): s is ProjectSelector {
 }
 export function isMergeSelector(s: Selector): s is MergeSelector {
   return "merge" in s;
+}
+export function isObjectSelector(s: Selector): s is ObjectSelector {
+  return "object" in s;
 }
 export function isLiteralSelector(s: Selector): s is LiteralSelector {
   return "literal" in s;
@@ -77,6 +91,10 @@ export function walkSelectors(
     walkSelectors(selector.project, visit);
   } else if (isMergeSelector(selector)) {
     for (const inner of selector.merge) {
+      walkSelectors(inner, visit);
+    }
+  } else if (isObjectSelector(selector)) {
+    for (const inner of Object.values(selector.object)) {
       walkSelectors(inner, visit);
     }
   }

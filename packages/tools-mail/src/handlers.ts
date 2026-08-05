@@ -109,7 +109,10 @@ export function makeMailSendHandler(transport: MessageTransport): ToolHandler {
     if (args.refs !== undefined && args.refs.length > 0) {
       const json = JSON.stringify(args.refs);
       if (/[\r\n]/.test(json)) {
-        return errorResult(call.id, "refs must not contain CR or LF when encoded");
+        return errorResult(
+          call.id,
+          "refs must not contain CR or LF when encoded",
+        );
       }
       outbound.extensionHeaders = {
         "X-Workbench-Refs": json,

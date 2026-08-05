@@ -51,6 +51,7 @@ export function createInstanceSession(opts: {
   let replayTurnId: string | null = null;
   let activity: AgentActivity | null = null;
   let hydrated = false;
+  const terminalTurnIds = new Set<string>();
 
   // Null means hydration is complete (or SSE buffering is not active).
   // Non-null means we are in the hydration window and buffering SSE events.
@@ -109,6 +110,7 @@ export function createInstanceSession(opts: {
         toolErrors,
         reasoning,
       } = turnEvent.data;
+      terminalTurnIds.add(turnId);
 
       const isError = hadError || status === "failed";
       const alreadyInEvents = events.some(
@@ -168,10 +170,17 @@ export function createInstanceSession(opts: {
 
     const replayEvent = InferenceTextReplayEvent(raw);
     if (!(replayEvent instanceof type.errors)) {
+      const turnId = replayEvent.data.turnId;
+      if (
+        (turnId === null && hydrated) ||
+        (turnId !== null && terminalTurnIds.has(turnId))
+      ) {
+        return;
+      }
       if (streaming === "") {
         streaming = replayEvent.data.text;
         streamingFromReplay = true;
-        replayTurnId = replayEvent.data.turnId;
+        replayTurnId = turnId;
         activity = null;
         onChange();
       }
@@ -279,6 +288,9 @@ export function createInstanceSession(opts: {
           ]);
 
           hydratedTurns = turnsRes.data;
+          for (const turn of hydratedTurns) {
+            if (turn.status !== "running") terminalTurnIds.add(turn.id);
+          }
           for (const m of mailRes.data) {
             all.push(mailToEvent(m));
           }

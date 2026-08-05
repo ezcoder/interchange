@@ -1,5 +1,6 @@
 import { describe, test, expect } from "bun:test";
 
+import { walkSelectors } from "../definition/selectors";
 import { evaluate, SelectorError, type SelectorContext } from "./selectors";
 
 const ctx: SelectorContext = {
@@ -42,6 +43,37 @@ describe("evaluate", () => {
       ctx,
     );
     expect(result).toEqual({ a: 1, b: 2, c: 3 });
+  });
+
+  test("object preserves independently selected values with colliding keys", () => {
+    const envelopeCtx: SelectorContext = {
+      trigger: { payload: {} },
+      steps: {
+        sales: { output: { content: "sales rows", isError: false } },
+        analytics: {
+          output: { content: "analytics data", isError: false },
+        },
+      },
+    };
+    const selector = {
+      object: {
+        sales: { from: "steps.sales.output" },
+        analytics: { from: "steps.analytics.output" },
+      },
+    } as const;
+
+    expect(evaluate(selector, envelopeCtx)).toEqual({
+      sales: { content: "sales rows", isError: false },
+      analytics: { content: "analytics data", isError: false },
+    });
+
+    const visited: unknown[] = [];
+    walkSelectors(selector, (value) => visited.push(value));
+    expect(visited).toEqual([
+      selector,
+      selector.object.sales,
+      selector.object.analytics,
+    ]);
   });
 
   test("from on a missing path throws", () => {

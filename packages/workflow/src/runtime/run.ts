@@ -2228,6 +2228,17 @@ async function runSleep(
       ? { drainBehavior: primitive.drainBehavior }
       : {}),
   });
+  // A zero-delay sleep is the workflow definition's immediate no-op leaf.
+  // Completing it directly is both semantically exact and avoids handing an
+  // already-due TimerSet to the production scheduler's asynchronous log tail.
+  // The in-process runLocal scheduler observes such a timer reliably, but a
+  // host scheduler that discovers TimerSet through a separate subscription can
+  // otherwise miss the zero-width scheduling window and leave the step parked
+  // forever in `awaiting-timer`.
+  if (delay === 0) {
+    await emitStepCompletedWithValue(env, runId, primitive.id, null);
+    return null;
+  }
   let state = await reloadState(env, runId);
   const timerId = env.newId("timer");
   const fireAtDate = new Date(env.clock().getTime() + delay);

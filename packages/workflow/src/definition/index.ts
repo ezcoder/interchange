@@ -2,11 +2,13 @@ export {
   isFromSelector,
   isLiteralSelector,
   isMergeSelector,
+  isObjectSelector,
   isProjectSelector,
   walkSelectors,
   type FromSelector,
   type LiteralSelector,
   type MergeSelector,
+  type ObjectSelector,
   type ProjectSelector,
   type Selector,
 } from "./selectors";

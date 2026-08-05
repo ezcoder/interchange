@@ -9,6 +9,7 @@ import {
   isFromSelector,
   isLiteralSelector,
   isMergeSelector,
+  isObjectSelector,
   isProjectSelector,
   type Selector,
 } from "../definition/selectors";
@@ -61,6 +62,13 @@ export function evaluate(selector: Selector, ctx: SelectorContext): unknown {
       Object.assign(merged, value);
     }
     return merged;
+  }
+  if (isObjectSelector(selector)) {
+    const object: Record<string, unknown> = {};
+    for (const [key, inner] of Object.entries(selector.object)) {
+      object[key] = evaluate(inner, ctx);
+    }
+    return object;
   }
   throw new SelectorError("unknown selector shape", selector);
 }

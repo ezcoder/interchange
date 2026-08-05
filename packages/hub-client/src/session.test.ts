@@ -907,6 +907,76 @@ describe("streaming buffer", () => {
     expect(session.streaming).toBe("already here");
   });
 
+  test("replay arriving after hydration ignores an already completed turn", async () => {
+    const mock = createMockTransport(
+      makeHydrationHandler([], [makeTurn({ id: "turn_1" })]),
+    );
+    const session = createInstanceSession({
+      tenantId: TENANT_ID,
+      instanceId: INSTANCE_ID,
+      transport: mock.transport,
+      onChange: noop,
+    });
+
+    session.start();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(session.hydrated).toBe(true);
+
+    mock.emit({
+      type: "inference.text.replay",
+      data: { turnId: "turn_1", text: "stale completed reply" },
+    });
+
+    expect(session.streaming).toBe("");
+  });
+
+  test("replay with no turn id arriving after hydration is ignored", async () => {
+    const mock = createMockTransport(makeHydrationHandler());
+    const session = createInstanceSession({
+      tenantId: TENANT_ID,
+      instanceId: INSTANCE_ID,
+      transport: mock.transport,
+      onChange: noop,
+    });
+
+    session.start();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(session.hydrated).toBe(true);
+
+    mock.emit({
+      type: "inference.text.replay",
+      data: { turnId: null, text: "orphaned stale reply" },
+    });
+
+    expect(session.streaming).toBe("");
+  });
+
+  test("replay arriving after hydration remains visible for a running turn", async () => {
+    const runningTurn = makeTurn({
+      id: "turn_active",
+      status: "running",
+      endedAt: null,
+    });
+    const mock = createMockTransport(makeHydrationHandler([], [runningTurn]));
+    const session = createInstanceSession({
+      tenantId: TENANT_ID,
+      instanceId: INSTANCE_ID,
+      transport: mock.transport,
+      onChange: noop,
+    });
+
+    session.start();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(session.hydrated).toBe(true);
+
+    mock.emit({
+      type: "inference.text.replay",
+      data: { turnId: "turn_active", text: "still working" },
+    });
+
+    expect(session.streaming).toBe("still working");
+  });
+
   test("replay-only streaming is cleared after hydration completes", async () => {
     let resolveFetch!: () => void;
     const fetchPending = new Promise<void>((r) => {
