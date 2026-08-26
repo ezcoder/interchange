@@ -1,8 +1,8 @@
-import { mkdir, rename, stat, writeFile } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { digestXcodeExecutionPayload } from "@intx/crypto-node";
-import { hexEncode } from "@intx/types";
 import {
   XCODE_EXECUTION_CONTRACT_VERSION,
   type ArtifactManifest,
@@ -10,7 +10,6 @@ import {
   type XcodeArtifactKind,
   type XcodeExecutionRequest,
 } from "@intx/types/xcode-execution";
-import { createHash } from "node:crypto";
 
 export type XcodeArtifactCandidate = {
   readonly artifactId: string;
@@ -118,6 +117,12 @@ export function createXcodeArtifactStore(rootDir: string) {
       if (!objectStat.isFile()) {
         throw new Error("artifact reference does not resolve to a file");
       }
+      const actualDigest = createHash("sha256")
+        .update(await readFile(objectPath))
+        .digest("hex");
+      if (actualDigest !== digest) {
+        throw new Error("artifact reference content digest does not match");
+      }
       return objectPath;
     },
   };
@@ -128,26 +133,43 @@ async function writeObjectAtomically(
   bytes: Uint8Array,
 ): Promise<void> {
   try {
-    const existing = await stat(objectPath);
-    if (existing.isFile() && existing.size === bytes.byteLength) return;
-    throw new Error("artifact digest path exists with an unexpected shape");
+    if (await existingObjectMatches(objectPath, bytes)) return;
+    throw new Error("artifact digest path exists with unexpected content");
   } catch (cause) {
-    if (cause instanceof Error && "code" in cause && cause.code !== "ENOENT") {
+    if (
+      !(cause instanceof Error && "code" in cause && cause.code === "ENOENT")
+    ) {
       throw cause;
     }
   }
-  const suffix = hexEncode(crypto.getRandomValues(new Uint8Array(8)));
-  const temporary = `${objectPath}.tmp-${suffix}`;
+  const temporary = `${objectPath}.tmp-${randomBytes(8).toString("hex")}`;
   await writeFile(temporary, bytes, { mode: 0o600, flag: "wx" });
   try {
     await rename(temporary, objectPath);
   } catch (cause) {
     try {
-      const existing = await stat(objectPath);
-      if (existing.isFile() && existing.size === bytes.byteLength) return;
+      if (await existingObjectMatches(objectPath, bytes)) {
+        await rm(temporary, { force: true });
+        return;
+      }
     } catch {
       // Preserve the original rename failure below.
     }
     throw cause;
   }
+}
+
+async function existingObjectMatches(
+  objectPath: string,
+  expected: Uint8Array,
+): Promise<boolean> {
+  const existing = await stat(objectPath);
+  if (!existing.isFile() || existing.size !== expected.byteLength) return false;
+  const [actualDigest, expectedDigest] = await Promise.all([
+    readFile(objectPath).then((bytes) =>
+      createHash("sha256").update(bytes).digest("hex"),
+    ),
+    Promise.resolve(createHash("sha256").update(expected).digest("hex")),
+  ]);
+  return actualDigest === expectedDigest;
 }

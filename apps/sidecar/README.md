@@ -17,3 +17,12 @@ Run it under Bun. Startup requires `SIDECAR_DATA_DIR`, `HUB_WS_URL`,
 relocates the tarball cache (defaults to a subdirectory of the data
 dir), and the cache and registry size caps are read through
 `src/config.ts`.
+
+`SIDECAR_XCODE_EXTENSION_ENROLLMENT` optionally names an absolute
+`xcode.execution.v1` enrollment file. The sidecar then launches the
+process-isolated `xcode-execution-child`, verifies its enrolled Ed25519
+identity, and supplies the extension through the harness capability registry.
+The only supported enrollment mode is currently `disabled`: validation,
+deterministic planning, durable replay protection, artifact collection tests,
+and signed terminal results are implemented, but production launches no Xcode
+or simulator command. See `docs/XCODE_EXECUTION_EXTENSION.md`.

@@ -1,0 +1,8 @@
+#!/usr/bin/env bun
+import { runXcodeExtensionChild } from "../src/xcode-extension-child";
+
+const configPath = process.argv[2];
+if (configPath === undefined || process.argv.length !== 3) {
+  throw new Error("usage: xcode-execution-child <absolute-enrollment-path>");
+}
+await runXcodeExtensionChild(configPath);

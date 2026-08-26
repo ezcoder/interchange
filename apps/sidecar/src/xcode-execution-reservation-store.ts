@@ -26,6 +26,7 @@ type ReservationState = typeof ReservationState.infer;
 type StoredReservation = typeof StoredReservation.infer;
 
 export type ReservationDecision =
+  | { readonly kind: "none" }
   | { readonly kind: "accepted" }
   | { readonly kind: "stored"; readonly terminal: XcodeExecutionResult }
   | { readonly kind: "idempotency_conflict" }
@@ -76,6 +77,26 @@ export function createXcodeExecutionReservationStore(storageDir: string) {
   }
 
   return {
+    lookup(request: XcodeExecutionRequest): Promise<ReservationDecision> {
+      return locked(async () => {
+        await load();
+        const reservation = state.reservations.find(
+          (entry) =>
+            entry.request.binding.tenantId === request.binding.tenantId &&
+            entry.request.delivery.idempotencyKey ===
+              request.delivery.idempotencyKey,
+        );
+        if (reservation === undefined) return { kind: "none" };
+        if (reservation.requestDigest !== request.requestDigest) {
+          return { kind: "idempotency_conflict" };
+        }
+        if (reservation.terminal !== undefined) {
+          return { kind: "stored", terminal: reservation.terminal };
+        }
+        return { kind: "replay_rejected" };
+      });
+    },
+
     reserve(request: XcodeExecutionRequest): Promise<ReservationDecision> {
       return locked(async () => {
         await load();

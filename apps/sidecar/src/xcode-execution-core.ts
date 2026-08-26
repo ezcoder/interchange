@@ -1,5 +1,5 @@
 import { createPublicKey, sign as nodeSign } from "node:crypto";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
 import {
@@ -173,15 +173,27 @@ export async function createXcodeExecutionCore(opts: {
       if (tenant === null || !authenticateRequest(request, tenant)) {
         return reject(request, "approval_invalid", false);
       }
-      if (
-        !requestDigestsMatch(request) ||
-        !requestIsCurrentlyValid(request, now())
-      ) {
+      if (!requestDigestsMatch(request)) {
         return reject(request, "approval_invalid", false);
       }
       const workspace = findWorkspaceEnrollment(tenant, request.binding);
       if (workspace === null || !workspaceBindingMatches(request, workspace)) {
         return reject(request, "binding_mismatch", false);
+      }
+
+      // A previously validated identical request replays its exact stored
+      // terminal even after the delivery window closes. New work still has to
+      // pass the live validity check below before reservation.
+      const existing = await reservationStore.lookup(request);
+      if (existing.kind === "stored") return existing.terminal;
+      if (existing.kind === "idempotency_conflict") {
+        return reject(request, "idempotency_conflict", false);
+      }
+      if (existing.kind === "replay_rejected") {
+        return reject(request, "replay_rejected", false);
+      }
+      if (!requestIsCurrentlyValid(request, now())) {
+        return reject(request, "approval_invalid", false);
       }
 
       const reservation = await reservationStore.reserve(request);
@@ -407,10 +419,12 @@ function requestIsCurrentlyValid(
   now: Date,
 ): boolean {
   const at = now.getTime();
+  const executionDeadline =
+    at + request.limits.timeoutMs + request.limits.cancellationGraceMs;
   return (
     at >= Date.parse(request.delivery.issuedAt) &&
-    at < Date.parse(request.delivery.expiresAt) &&
-    at < Date.parse(request.approval.expiresAt)
+    executionDeadline <= Date.parse(request.delivery.expiresAt) &&
+    executionDeadline <= Date.parse(request.approval.expiresAt)
   );
 }
 
@@ -430,6 +444,12 @@ function workspaceBindingMatches(
 async function loadSigningKey(
   enrollment: XcodeExtensionEnrollment,
 ): Promise<SigningKey> {
+  const keyStat = await stat(enrollment.extension.privateKeyPath);
+  if (!keyStat.isFile() || (keyStat.mode & 0o077) !== 0) {
+    throw new Error(
+      "Xcode extension private key must be a regular file with no group/world permissions",
+    );
+  }
   const seed = new Uint8Array(
     await readFile(enrollment.extension.privateKeyPath),
   );

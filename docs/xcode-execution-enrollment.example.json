@@ -1,0 +1,48 @@
+{
+  "kind": "xcode.execution-extension-enrollment",
+  "version": 1,
+  "executionMode": "disabled",
+  "extension": {
+    "keyId": "xcode_extension_local_01",
+    "publicKeyHex": "0000000000000000000000000000000000000000000000000000000000000000",
+    "privateKeyPath": "/absolute/operator-owned/path/xcode-extension.ed25519"
+  },
+  "storageDir": "/absolute/sidecar-data/xcode-extension",
+  "tenants": [
+    {
+      "tenantId": "tenant_acme",
+      "requestKeys": [
+        {
+          "keyId": "xcode_request_signer_01",
+          "publicKeyHex": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "approvalKeys": [
+        {
+          "keyId": "xcode_approver_01",
+          "publicKeyHex": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ],
+      "cancellationKeys": [
+        {
+          "keyId": "xcode_cancellation_signer_01",
+          "publicKeyHex": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      ],
+      "workspaces": [
+        {
+          "workspaceId": "workspace_ripcat_snapshot_01",
+          "rootId": "root_ripcat_snapshot_01",
+          "rootPath": "/absolute/read-only/snapshots/ripcat/REVISION",
+          "snapshotDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "repositoryId": "repo_ripcat",
+          "revision": "1111111111111111111111111111111111111111",
+          "treeDigest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "readOnly": true,
+          "allowedPlatforms": ["ios"],
+          "allowedSimulatorIds": ["ENROLLED-SIMULATOR-UDID"]
+        }
+      ]
+    }
+  ]
+}

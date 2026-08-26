@@ -111,26 +111,94 @@ escalation, artifact correlation and byte-total drift, unsigned results, and
 cancellation authentication drift. The cryptographic test verifies the signed
 terminal fixture and rejects body or key-id tampering.
 
-## Production wiring blocker and minimal extension
+## Sidecar host implementation
 
-Interchange currently has the canonical type registry and optional harness
-capability constructor, but the production sidecar does not have an enrolled
-Xcode extension lifecycle. In particular it has no:
+The sidecar now has an opt-in, enrolled host provider. Set
+`SIDECAR_XCODE_EXTENSION_ENROLLMENT` to an absolute path containing the shape
+in `docs/xcode-execution-enrollment.example.json`. If the variable is absent,
+`xcode.execution.v1` is not supplied to the harness. If enrollment or child
+identity validation fails, sidecar startup fails rather than falling back to a
+shell or another transport.
 
-1. process-isolated Xcode extension launcher or supervision binding;
-2. tenant-scoped extension public-key enrollment and rotation source;
-3. durable nonce/idempotency reservation and terminal-result store;
-4. enrolled workspace-root/snapshot resolver;
-5. opaque artifact store implementing the manifest caps;
-6. host policy that maps the closed operation union to fixed command
-   templates.
+The parent launches `bin/xcode-execution-child` with `process.execPath`, an
+empty inherited environment, fixed stdin/stdout NDJSON pipes, and the one
+operator-selected enrollment path. The parent verifies the child's enrolled
+key in its ready frame and verifies every result and cancellation
+acknowledgement before returning it through `XcodeExecutionExtension`. A child
+crash rejects all pending calls; it cannot silently route them elsewhere.
 
-Those are execution infrastructure, not fields that can be safely tunneled
-through the existing POSIX or mail packages. The minimal future implementation
-is a sidecar-owned `XcodeExecutionExtension` provider that supplies those six
-bindings and is passed explicitly to `createHarnessRuntimeCapabilities`.
-Tool-package or workflow integration may resolve only
-`xcode.execution.v1`; it must not call `run-shell`, send a command through
-mail, or introduce a second generic process API. Until that provider exists
-and passes the conformance corpus, capability resolution remains unavailable
-and Xcode execution is fail-closed.
+The child owns:
+
+1. tenant-scoped request, approval, and cancellation public-key enrollment;
+2. durable nonce, cancellation-nonce, idempotency, and terminal-result state;
+3. exact workspace/root/snapshot/source enrollment checks plus realpath escape
+   protection for project and workspace containers;
+4. deterministic direct-process plans with no shell field or environment map;
+5. a content-addressed opaque artifact store with request/protocol caps,
+   SHA-256 digests, deterministic manifest ordering, and omission accounting;
+6. Ed25519-signed structured terminal results for success, failure, rejection,
+   cancellation, and timeout paths.
+
+The host publishes a standard `RuntimeCapabilities` value on the loaded-tool
+environment. Tool packages may resolve only `xcode.execution.v1`; they must not
+call `run-shell`, encode a command in mail, or introduce another generic
+process API.
+
+### Initial simulator verification allowlist
+
+The fixed host policy admits only:
+
+- `xcodebuild build`, `test`, `build-for-testing`, and
+  `test-without-building` against an enrolled iOS, visionOS, or watchOS
+  simulator UDID;
+- `xcrun simctl boot`, `shutdown`, `install`, `launch`, `terminate`, and the
+  fixed `simctl io <UDID> screenshot --type=png <host-output>` form;
+- offline pinned package resolution and disabled code signing.
+
+It rejects `archive`, every generic destination, workspace-configured signing,
+unenrolled simulator IDs/platforms, container symlink escapes, and source or
+snapshot drift. Export, upload, device destinations, executable paths, raw
+argv, shell fragments, environment entries, arbitrary working directories,
+and arbitrary `xcrun` subtools are not representable.
+
+`operationDigest` is recomputed over the canonical operation. `intentDigest`
+is recomputed over canonical `{ binding, operation, limits }`. Request and
+approval signatures are then verified independently against their enrolled
+keys before durable reservation or planning.
+
+## Deliberate no-execution gate
+
+Enrollment currently requires `"executionMode": "disabled"`. The production
+child has no `XcodeCommandExecutor`, so an otherwise valid, allowlisted request
+is planned and ends in a signed `policy_rejected` terminal without invoking
+`xcodebuild`, `xcrun`, `simctl`, RipCat, or any other subprocess. Tests inject
+an in-memory executor behind an explicit test-only gate to exercise artifact,
+cancellation, timeout, and terminal-signing behavior; that seam is unreachable
+from the child binary.
+
+## Exact prerequisite for the first real RipCat simulator plan
+
+The code prerequisite is a separately reviewed production
+`XcodeCommandExecutor` inside `xcode-execution-child` that consumes only
+`XcodeCommandPlan`, uses direct argv spawning (never a shell), supplies a fixed
+minimal environment, captures no free-form output in the terminal contract,
+packages only declared artifacts, and implements process-group
+`SIGTERM` -> request grace -> `SIGKILL` cancellation/timeout. Only after that
+adapter passes the existing process and conformance suite may enrollment gain
+an execution-enabled mode.
+
+The operational prerequisite is an immutable RipCat enrollment whose values
+exactly match the approved request:
+
+1. a clean, read-only RipCat checkout at the exact 40- or 64-hex revision;
+2. its repository id, tree digest, workspace snapshot digest, absolute root,
+   `workspaceId`, and `rootId` recorded in the enrollment;
+3. the intended simulator UDID and `ios` platform recorded in that workspace;
+4. tenant request/approval/cancellation public keys plus a 32-byte extension
+   Ed25519 seed whose derived public key equals `extension.publicKeyHex`;
+5. a request validity window long enough for the timeout plus cancellation
+   grace, and an approval over canonical `{ binding, operation, limits }`.
+
+Until both prerequisites are present, the first RipCat plan must remain
+fail-closed in disabled mode. No real RipCat, Xcode, simulator, archive,
+export, upload, or device operation is part of this implementation stage.

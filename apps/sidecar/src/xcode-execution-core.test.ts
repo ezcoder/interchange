@@ -350,6 +350,7 @@ describe("Xcode execution core", () => {
     const restarted = await createXcodeExecutionCore({
       enrollment: keys.enrollment,
       executor,
+      now: () => new Date(Date.parse(request.delivery.expiresAt) + 1_000),
     });
     expect(await restarted.execute(request)).toEqual(first);
     expect(calls).toBe(0);
@@ -393,6 +394,11 @@ describe("Xcode execution core", () => {
     expect(result.result.artifacts.totalByteCount).toBe(5);
     expect(result.result.artifacts.artifacts[0]?.sha256).toBe(
       "sha256:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+    );
+    const { manifestDigest, ...manifestBody } = result.result.artifacts;
+    expect(manifestDigest).toBe(digestXcodeExecutionPayload(manifestBody));
+    expect(JSON.stringify(result.result.artifacts)).not.toContain(
+      keys.enrollment.storageDir,
     );
     expect(getXcodeExecutionResultConformanceIssues(request, result)).toEqual(
       [],

@@ -15,7 +15,11 @@ import {
   createDefaultDirectorRegistry,
   defineAgent,
 } from "@intx/agent";
-import { createHarness, type MailEnv } from "@intx/harness";
+import {
+  createHarness,
+  createHarnessRuntimeCapabilities,
+  type MailEnv,
+} from "@intx/harness";
 import {
   readDeployTree,
   type HarnessBuilder,
@@ -25,6 +29,7 @@ import { hasProvider } from "@intx/inference";
 import { getLogger } from "@intx/log";
 import { createIsogitStore, createMailAuditStore } from "@intx/storage-isogit";
 import type { InferenceSource } from "@intx/types/runtime";
+import type { XcodeExecutionExtension } from "@intx/types/xcode-execution";
 
 import { materializeToolPackages } from "./tool-materialization";
 
@@ -49,6 +54,8 @@ export interface DefaultHarnessBuilderConfig {
    * per-apply loader receives a concrete value.
    */
   readonly registryMaxTarballBytes: number;
+  /** Optional enrolled, process-isolated Xcode host capability. */
+  readonly xcodeExecution?: XcodeExecutionExtension;
 }
 
 export function createDefaultHarnessBuilder(
@@ -165,7 +172,9 @@ export function createDefaultHarnessBuilder(
         },
       });
 
-      const baseEnv: MailEnv = {
+      const baseEnv: MailEnv & {
+        capabilities: ReturnType<typeof createHarnessRuntimeCapabilities>;
+      } = {
         sources,
         defaultSource,
         storage,
@@ -175,6 +184,12 @@ export function createDefaultHarnessBuilder(
         directors: createDefaultDirectorRegistry(),
         transport: agentTransport,
         address: agentAddress,
+        capabilities: createHarnessRuntimeCapabilities({
+          transport: agentTransport,
+          ...(config.xcodeExecution === undefined
+            ? {}
+            : { xcodeExecution: config.xcodeExecution }),
+        }),
         onConnectorStateChanged,
       };
 

@@ -5,7 +5,8 @@
   "private": true,
   "type": "module",
   "bin": {
-    "workflow-child": "./bin/workflow-child"
+    "workflow-child": "./bin/workflow-child",
+    "xcode-execution-child": "./bin/xcode-execution-child"
   },
   "dependencies": {
     "@intx/agent": "workspace:*",
