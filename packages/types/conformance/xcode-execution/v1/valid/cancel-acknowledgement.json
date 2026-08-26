@@ -12,6 +12,6 @@
     "algorithm": "ed25519",
     "keyId": "key_extension_fixture",
     "payloadDigest": "sha256:be50c674673838ab5a5904a3396ecd0670d53fd7c538c2a35f5065fbff4aac1e",
-    "signature": "2691894683c46ed12dd7ee99b78f4af2cfe991fff328413c71f304bbff9c6084c5110131a6e2e4d42aa7b5d37f8d80d41f784db2c7c60353970a3fd84c3cc30c"
+    "signature": "90aedc0173102ec9f3005d11b6a911cddeea35dd835e7598607b8da1af8aad017de3aa909d21811e3c0a2a61982a66999db0beee13b01c855e6f54251559ba05"
   }
 }

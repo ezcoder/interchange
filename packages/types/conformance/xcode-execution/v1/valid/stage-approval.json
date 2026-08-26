@@ -38,6 +38,6 @@
     "algorithm": "ed25519",
     "keyId": "key_extension_fixture",
     "payloadDigest": "sha256:ed16d24bdaa769621f4db28abe1d520e14b5bffe09f1606a189056990bfb7390",
-    "signature": "9d65620840bf6bba88b652557f5182688d95f6cd60a24a94e5c3e38009db3b8dfd551b66d78dfb0fb0214bc11accf7ef9b895d8f6e68603a0fb97e69818eab03"
+    "signature": "83ccd2081d7cab68899ae44b8ef408be551d98f0f6b2945d01a84d9be5d7832f33381207a25e56afe211eb8568780d3d4d278d4c2eb4b5a16b0716347a1cb909"
   }
 }

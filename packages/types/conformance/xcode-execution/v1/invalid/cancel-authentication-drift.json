@@ -2,9 +2,9 @@
   "kind": "xcode.execution-cancel-request",
   "contractVersion": "1.0",
   "cancelRequestId": "cancel_request_01",
-  "cancelDigest": "sha256:a1ca6f1e81c748c87bd5805add167c3c32eb3e28c80b52b7661b72a1f72511fc",
+  "cancelDigest": "sha256:f6f40f1898901813c3e05ed464f67d1034143bad723629201f16321f90a0601e",
   "requestId": "request_01",
-  "requestDigest": "sha256:71510c556e9ef2955fe30847d460b81983e3699c8173ba0582e8ceb3124b8d2d",
+  "requestDigest": "sha256:df44eb0366b116b35f5f170c685d5c7c06a2fa15cf9dd6d1a5ac7a330ee93dc9",
   "correlationId": "correlation_01",
   "cancellationId": "cancel_01",
   "nonce": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
@@ -14,6 +14,7 @@
     "algorithm": "ed25519",
     "keyId": "key_extension_fixture",
     "payloadDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "signature": "34e8d0d47dcd65366b73a754a7f5001d7312045d1092d689de74d4bc2937a5fd7919564e071d0bc08c6d24c1eaa3cbd07d49df239285380986a41380c57cb905"
-  }
+    "signature": "c9f268d91f9adcc12618f6ec2c8615d7cdf83d4f4f1478cf1819a6f76a61627c66a57b8fe8953967cbbbe1ad1bcb14669915e2db64a6f7477f8f2d64cc748f05"
+  },
+  "expiresAt": "2026-08-26T16:10:00Z"
 }

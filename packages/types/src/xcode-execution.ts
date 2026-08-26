@@ -469,11 +469,17 @@ export const XcodeExecutionCancelRequest = type({
   nonce: type(/^[0-9a-f]{32,64}$/),
   sequence: "number.integer >= 0",
   issuedAt: UTCTimestamp,
+  expiresAt: UTCTimestamp,
   authentication: XcodeExecutionAuthentication,
 }).narrow((request, ctx) => {
   if (request.authentication.payloadDigest !== request.cancelDigest) {
     return ctx.mustBe(
       "a cancellation request whose authentication payloadDigest equals cancelDigest",
+    );
+  }
+  if (Date.parse(request.expiresAt) <= Date.parse(request.issuedAt)) {
+    return ctx.mustBe(
+      "a cancellation request whose expiresAt is after issuedAt",
     );
   }
   return true;

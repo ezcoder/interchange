@@ -315,6 +315,8 @@ describe("XcodeExecutionResult", () => {
       result: {
         ...createResult().result,
         correlationId: "correlation_other",
+        idempotencyKey: "idempotency_other",
+        nonce: "e".repeat(32),
         artifacts: {
           ...createManifest(),
           correlationId: "correlation_other",
@@ -330,6 +332,11 @@ describe("XcodeExecutionResult", () => {
     });
     expect(
       getXcodeExecutionResultConformanceIssues(request, mismatched),
-    ).toEqual(["correlationId_mismatch", "artifact_bytes_exceeded"]);
+    ).toEqual([
+      "correlationId_mismatch",
+      "idempotencyKey_mismatch",
+      "nonce_mismatch",
+      "artifact_bytes_exceeded",
+    ]);
   });
 });

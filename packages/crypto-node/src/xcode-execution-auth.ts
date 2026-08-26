@@ -188,6 +188,7 @@ export function xcodeExecutionCancelRequestAuthenticationPayload(
     nonce: request.nonce,
     sequence: request.sequence,
     issuedAt: request.issuedAt,
+    expiresAt: request.expiresAt,
   };
 }
 

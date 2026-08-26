@@ -2,7 +2,7 @@
   "kind": "xcode.execution-request",
   "contractVersion": "1.0",
   "requestId": "request_01",
-  "requestDigest": "sha256:71510c556e9ef2955fe30847d460b81983e3699c8173ba0582e8ceb3124b8d2d",
+  "requestDigest": "sha256:df44eb0366b116b35f5f170c685d5c7c06a2fa15cf9dd6d1a5ac7a330ee93dc9",
   "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "operationDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "binding": {
@@ -95,13 +95,13 @@
       "algorithm": "ed25519",
       "keyId": "key_extension_fixture",
       "payloadDigest": "sha256:ed16d24bdaa769621f4db28abe1d520e14b5bffe09f1606a189056990bfb7390",
-      "signature": "9d65620840bf6bba88b652557f5182688d95f6cd60a24a94e5c3e38009db3b8dfd551b66d78dfb0fb0214bc11accf7ef9b895d8f6e68603a0fb97e69818eab03"
+      "signature": "83ccd2081d7cab68899ae44b8ef408be551d98f0f6b2945d01a84d9be5d7832f33381207a25e56afe211eb8568780d3d4d278d4c2eb4b5a16b0716347a1cb909"
     }
   },
   "authentication": {
     "algorithm": "ed25519",
     "keyId": "key_extension_fixture",
-    "payloadDigest": "sha256:71510c556e9ef2955fe30847d460b81983e3699c8173ba0582e8ceb3124b8d2d",
-    "signature": "59c882687c7aa46c8079b06212625a57d85611ccb12ee7dbb02a5ad90b882fdbd797e75953c107ec97058a8d8a6d41965da85d889eafc457ebc8d4faf551fd0e"
+    "payloadDigest": "sha256:df44eb0366b116b35f5f170c685d5c7c06a2fa15cf9dd6d1a5ac7a330ee93dc9",
+    "signature": "5f423ea658db0e03849a2d164e11f912c88a3a80f0cfc34063cd4beaf9c5ba0591c7e71c14a382037b123f272c32407a7dae66a4b7e8a5afd9affad6e6c15705"
   }
 }

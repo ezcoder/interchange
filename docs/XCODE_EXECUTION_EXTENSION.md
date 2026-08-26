@@ -63,10 +63,11 @@ replay rejection occurs before any tool invocation.
 
 A request carries a timeout of 1 second through 30 minutes and at most 30
 seconds of cancellation grace. `XcodeExecutionCancelRequest` is authenticated
-and bound to the original request, correlation, cancellation id, nonce, and
-sequence. Its acknowledgement is authenticated, but it is not terminal
-evidence. Every accepted request still ends in one authenticated
-`XcodeExecutionResult`, including cancellation and timeout paths.
+and bound to the original request, correlation, cancellation id, nonce,
+sequence, and a finite validity window. Its acknowledgement is authenticated,
+but it is not terminal evidence. Every accepted request still ends in one
+authenticated `XcodeExecutionResult`, including cancellation and timeout
+paths.
 
 Artifact ceilings are protocol-level, not advisory:
 

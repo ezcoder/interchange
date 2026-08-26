@@ -1,11 +1,11 @@
 {
   "kind": "xcode.execution-result",
   "contractVersion": "1.0",
-  "terminalDigest": "sha256:4e84ae07a7725ecd906403f65a4f2cac4be32f5e4b77c9aaaec072fe3caee308",
+  "terminalDigest": "sha256:d1463c269ebe40f4a0251b224d4d2655f137f273287dacb4c49b20c3e4b7a9cf",
   "result": {
     "terminal": true,
     "requestId": "request_01",
-    "requestDigest": "sha256:71510c556e9ef2955fe30847d460b81983e3699c8173ba0582e8ceb3124b8d2d",
+    "requestDigest": "sha256:df44eb0366b116b35f5f170c685d5c7c06a2fa15cf9dd6d1a5ac7a330ee93dc9",
     "correlationId": "correlation_01",
     "idempotencyKey": "idempotency_01",
     "nonce": "dddddddddddddddddddddddddddddddd",
@@ -69,7 +69,7 @@
   "authentication": {
     "algorithm": "ed25519",
     "keyId": "key_extension_fixture",
-    "payloadDigest": "sha256:4e84ae07a7725ecd906403f65a4f2cac4be32f5e4b77c9aaaec072fe3caee308",
-    "signature": "58a1bb35d33b2bae77e67997dee4b99cb21342180c3b4edbd5143f59201c4af035f371f6828b2ada0cd13bfa1509c4cafe71021fa924225412dc5c928f4e4e02"
+    "payloadDigest": "sha256:d1463c269ebe40f4a0251b224d4d2655f137f273287dacb4c49b20c3e4b7a9cf",
+    "signature": "dac7a2d172f4981847734291c099ff167d774fa6bd4cec7da8067ee4d6f9198415b8e811a37cbb4315d4a684f77140ac9cc9b5694a938222a3b7764dc132650e"
   }
 }
