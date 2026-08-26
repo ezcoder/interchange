@@ -39,6 +39,7 @@ async function createAuthorizedPlan(): Promise<XcodeCommandPlan> {
     workspaceId: "workspace_01",
     rootId: "root_checked_out_source",
     rootPath: root,
+    manifestPath: path.join(root, ".interchange-xcode-snapshot.json"),
     snapshotDigest:
       "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     repositoryId: "repo_app",

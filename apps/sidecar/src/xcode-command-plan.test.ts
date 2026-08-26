@@ -46,6 +46,7 @@ function workspaceEnrollment(rootPath: string): XcodeWorkspaceEnrollment {
     workspaceId: "workspace_01",
     rootId: "root_checked_out_source",
     rootPath,
+    manifestPath: path.join(rootPath, ".interchange-xcode-snapshot.json"),
     snapshotDigest:
       "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     repositoryId: "repo_app",

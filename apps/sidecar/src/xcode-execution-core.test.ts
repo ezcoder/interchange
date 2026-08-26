@@ -57,6 +57,10 @@ async function setup() {
     kind: "xcode.execution-extension-enrollment",
     version: 1,
     executionMode: "disabled",
+    host: {
+      hostId: "host_core_test",
+      policy: "apple_simulator_only_v1",
+    },
     extension: {
       keyId: "extension_test",
       publicKeyHex: hexEncode(extensionKey.publicKey),
@@ -89,6 +93,10 @@ async function setup() {
             workspaceId: "workspace_01",
             rootId: "root_ripcat_snapshot",
             rootPath: workspaceRoot,
+            manifestPath: path.join(
+              workspaceRoot,
+              ".interchange-xcode-snapshot.json",
+            ),
             snapshotDigest: digest("a"),
             repositoryId: "repo_ripcat",
             revision: "1".repeat(40),

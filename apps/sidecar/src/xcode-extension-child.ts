@@ -8,6 +8,7 @@ import {
 import { createProductionXcodeCommandExecutor } from "./xcode-command-executor";
 import { createXcodeExecutionCore } from "./xcode-execution-core";
 import { readXcodeExtensionEnrollment } from "./xcode-extension-enrollment";
+import { verifyProductionXcodeHostEnrollment } from "./xcode-host-enrollment";
 
 const MAX_IPC_LINE_BYTES = 2 * 1024 * 1024;
 const IPCIdentifier = type(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
@@ -29,6 +30,9 @@ export async function runXcodeExtensionChild(
   configPath: string,
 ): Promise<void> {
   const enrollment = await readXcodeExtensionEnrollment(configPath);
+  if (enrollment.executionMode === "simulator_only") {
+    await verifyProductionXcodeHostEnrollment(enrollment);
+  }
   const executor =
     enrollment.executionMode === "simulator_only"
       ? await createProductionXcodeCommandExecutor({

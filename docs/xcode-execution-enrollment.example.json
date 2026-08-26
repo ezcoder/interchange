@@ -2,6 +2,10 @@
   "kind": "xcode.execution-extension-enrollment",
   "version": 1,
   "executionMode": "disabled",
+  "host": {
+    "hostId": "mac-builder-01",
+    "policy": "apple_simulator_only_v1"
+  },
   "extension": {
     "keyId": "xcode_extension_local_01",
     "publicKeyHex": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -34,6 +38,7 @@
           "workspaceId": "workspace_ripcat_snapshot_01",
           "rootId": "root_ripcat_snapshot_01",
           "rootPath": "/absolute/read-only/snapshots/ripcat/REVISION",
+          "manifestPath": "/absolute/read-only/snapshots/ripcat/REVISION/.interchange-xcode-snapshot.json",
           "snapshotDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "repositoryId": "repo_ripcat",
           "revision": "1111111111111111111111111111111111111111",

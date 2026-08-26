@@ -22,6 +22,7 @@ const WorkspaceEnrollment = type({
   workspaceId: Identifier,
   rootId: Identifier,
   rootPath: "string > 0",
+  manifestPath: "string > 0",
   snapshotDigest: Digest,
   repositoryId: Identifier,
   revision: GitRevision,
@@ -45,6 +46,11 @@ export const XcodeExtensionEnrollment = type({
   kind: "'xcode.execution-extension-enrollment'",
   version: "1",
   executionMode: "'disabled' | 'simulator_only'",
+  host: type({
+    "+": "reject",
+    hostId: Identifier,
+    policy: "'apple_simulator_only_v1'",
+  }),
   extension: type({
     "+": "reject",
     keyId: Identifier,
@@ -79,6 +85,12 @@ export function validateEnrollmentSemantics(
   if (!path.isAbsolute(enrollment.extension.privateKeyPath)) {
     throw new Error("Xcode extension privateKeyPath must be absolute");
   }
+  if (
+    enrollment.executionMode === "simulator_only" &&
+    process.platform !== "darwin"
+  ) {
+    throw new Error("Xcode simulator execution can only be enrolled on Darwin");
+  }
 
   const tenantIds = new Set<string>();
   const cancellationKeyIds = new Set<string>();
@@ -108,6 +120,11 @@ export function validateEnrollmentSemantics(
       if (!path.isAbsolute(workspace.rootPath)) {
         throw new Error(
           `Xcode workspace rootPath must be absolute for ${tenant.tenantId}/${workspace.workspaceId}`,
+        );
+      }
+      if (!path.isAbsolute(workspace.manifestPath)) {
+        throw new Error(
+          `Xcode workspace manifestPath must be absolute for ${tenant.tenantId}/${workspace.workspaceId}`,
         );
       }
       if (workspace.allowedPlatforms.length === 0) {
