@@ -27,9 +27,18 @@ export const XCODE_SNAPSHOT_MANIFEST_NAME =
 const Identifier = type(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
 const Digest = type(/^sha256:[0-9a-f]{64}$/);
 const GitRevision = type(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/);
-const SnapshotPath = type(
-  /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))(?!.*\\)[A-Za-z0-9 ._+@()/-]{1,1024}$/,
-);
+const SnapshotPath = type("string > 0").narrow((value, ctx) => {
+  if (
+    value.length > 1024 ||
+    path.isAbsolute(value) ||
+    value.split("/").includes("..") ||
+    value.includes("\\") ||
+    [...value].some((character) => character.charCodeAt(0) < 32)
+  ) {
+    return ctx.mustBe("a bounded safe relative snapshot path");
+  }
+  return true;
+});
 const SnapshotFile = type({
   "+": "reject",
   path: SnapshotPath,
