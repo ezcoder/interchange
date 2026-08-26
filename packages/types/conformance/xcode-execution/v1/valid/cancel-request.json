@@ -1,0 +1,19 @@
+{
+  "kind": "xcode.execution-cancel-request",
+  "contractVersion": "1.0",
+  "cancelRequestId": "cancel_request_01",
+  "cancelDigest": "sha256:a1ca6f1e81c748c87bd5805add167c3c32eb3e28c80b52b7661b72a1f72511fc",
+  "requestId": "request_01",
+  "requestDigest": "sha256:71510c556e9ef2955fe30847d460b81983e3699c8173ba0582e8ceb3124b8d2d",
+  "correlationId": "correlation_01",
+  "cancellationId": "cancel_01",
+  "nonce": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "sequence": 8,
+  "issuedAt": "2026-08-26T16:04:00Z",
+  "authentication": {
+    "algorithm": "ed25519",
+    "keyId": "key_extension_fixture",
+    "payloadDigest": "sha256:a1ca6f1e81c748c87bd5805add167c3c32eb3e28c80b52b7661b72a1f72511fc",
+    "signature": "34e8d0d47dcd65366b73a754a7f5001d7312045d1092d689de74d4bc2937a5fd7919564e071d0bc08c6d24c1eaa3cbd07d49df239285380986a41380c57cb905"
+  }
+}

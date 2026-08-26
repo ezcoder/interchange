@@ -1,0 +1,70 @@
+{
+  "contractVersion": "1.0",
+  "fixtures": [
+    {
+      "path": "valid/artifact-manifest.json",
+      "schema": "ArtifactManifest",
+      "valid": true
+    },
+    {
+      "path": "valid/cancel-acknowledgement.json",
+      "schema": "XcodeExecutionCancelAcknowledgement",
+      "valid": true
+    },
+    {
+      "path": "valid/cancel-request.json",
+      "schema": "XcodeExecutionCancelRequest",
+      "valid": true
+    },
+    {
+      "path": "valid/request-xcodebuild.json",
+      "schema": "XcodeExecutionRequest",
+      "valid": true
+    },
+    {
+      "path": "valid/result-succeeded.json",
+      "schema": "XcodeExecutionResult",
+      "valid": true
+    },
+    {
+      "path": "valid/stage-approval.json",
+      "schema": "StageApproval",
+      "valid": true
+    },
+    {
+      "path": "invalid/artifact-manifest-total-mismatch.json",
+      "schema": "ArtifactManifest",
+      "valid": false
+    },
+    {
+      "path": "invalid/cancel-authentication-drift.json",
+      "schema": "XcodeExecutionCancelRequest",
+      "valid": false
+    },
+    {
+      "path": "invalid/request-approval-binding-drift.json",
+      "schema": "XcodeExecutionRequest",
+      "valid": false
+    },
+    {
+      "path": "invalid/request-artifact-cap-escalation.json",
+      "schema": "XcodeExecutionRequest",
+      "valid": false
+    },
+    {
+      "path": "invalid/request-shell-bypass.json",
+      "schema": "XcodeExecutionRequest",
+      "valid": false
+    },
+    {
+      "path": "invalid/result-artifact-correlation-drift.json",
+      "schema": "XcodeExecutionResult",
+      "valid": false
+    },
+    {
+      "path": "invalid/result-unsigned.json",
+      "schema": "XcodeExecutionResult",
+      "valid": false
+    }
+  ]
+}

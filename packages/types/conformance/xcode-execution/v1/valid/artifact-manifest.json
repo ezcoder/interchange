@@ -1,0 +1,21 @@
+{
+  "kind": "xcode.artifact-manifest",
+  "contractVersion": "1.0",
+  "requestId": "request_01",
+  "correlationId": "correlation_01",
+  "stageId": "stage_test",
+  "manifestDigest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "collectionState": "complete",
+  "totalByteCount": 128,
+  "omittedCount": 0,
+  "artifacts": [
+    {
+      "artifactId": "artifact_xcresult",
+      "kind": "xcresult",
+      "ref": "artifact:xcresult_01",
+      "mediaType": "application/vnd.apple.xcresult",
+      "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "byteCount": 128
+    }
+  ]
+}

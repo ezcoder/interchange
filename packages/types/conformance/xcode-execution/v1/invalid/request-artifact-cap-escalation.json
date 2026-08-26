@@ -1,0 +1,120 @@
+{
+  "kind": "xcode.execution-request",
+  "contractVersion": "1.0",
+  "requestId": "request_01",
+  "requestDigest": "sha256:71510c556e9ef2955fe30847d460b81983e3699c8173ba0582e8ceb3124b8d2d",
+  "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "operationDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "binding": {
+    "tenantId": "tenant_acme",
+    "deploymentId": "deployment_release",
+    "plan": {
+      "id": "plan_release",
+      "revision": 3,
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "source": {
+      "repositoryId": "repo_app",
+      "revision": "1111111111111111111111111111111111111111",
+      "treeDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "cleanTreeRequired": true
+    },
+    "workspace": {
+      "id": "workspace_01",
+      "rootId": "root_checked_out_source",
+      "snapshotDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "readOnlySource": true
+    },
+    "stage": {
+      "id": "stage_test",
+      "sequence": 2,
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "delivery": {
+    "correlationId": "correlation_01",
+    "idempotencyKey": "idempotency_01",
+    "nonce": "dddddddddddddddddddddddddddddddd",
+    "sequence": 7,
+    "attempt": 1,
+    "issuedAt": "2026-08-26T16:01:00Z",
+    "expiresAt": "2026-08-26T16:30:00Z",
+    "cancellationId": "cancel_01"
+  },
+  "operation": {
+    "tool": "xcodebuild",
+    "action": "test",
+    "container": {
+      "kind": "workspace",
+      "relativePath": "App.xcworkspace"
+    },
+    "scheme": "App",
+    "configuration": "Debug",
+    "destination": {
+      "kind": "simulator",
+      "platform": "ios",
+      "simulatorId": "simulator_fixture_01"
+    },
+    "packageResolution": "offline_pinned",
+    "codeSigning": "disabled"
+  },
+  "limits": {
+    "timeoutMs": 300000,
+    "cancellationGraceMs": 5000,
+    "artifacts": {
+      "maxCount": 33,
+      "maxArtifactBytes": 2000000,
+      "maxTotalBytes": 4000000,
+      "allowedKinds": ["xcresult", "screenshot"]
+    }
+  },
+  "approval": {
+    "kind": "xcode.stage-approval",
+    "contractVersion": "1.0",
+    "approvalId": "approval_01",
+    "status": "approved",
+    "scope": "single_stage",
+    "approvedByPrincipalId": "principal_operator",
+    "approvedAt": "2026-08-26T16:00:00Z",
+    "expiresAt": "2026-08-26T17:00:00Z",
+    "approvedIntentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "binding": {
+      "tenantId": "tenant_acme",
+      "deploymentId": "deployment_release",
+      "plan": {
+        "id": "plan_release",
+        "revision": 3,
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "source": {
+        "repositoryId": "repo_app",
+        "revision": "1111111111111111111111111111111111111111",
+        "treeDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "cleanTreeRequired": true
+      },
+      "workspace": {
+        "id": "workspace_01",
+        "rootId": "root_checked_out_source",
+        "snapshotDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "readOnlySource": true
+      },
+      "stage": {
+        "id": "stage_test",
+        "sequence": 2,
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    "authentication": {
+      "algorithm": "ed25519",
+      "keyId": "key_extension_fixture",
+      "payloadDigest": "sha256:ed16d24bdaa769621f4db28abe1d520e14b5bffe09f1606a189056990bfb7390",
+      "signature": "9d65620840bf6bba88b652557f5182688d95f6cd60a24a94e5c3e38009db3b8dfd551b66d78dfb0fb0214bc11accf7ef9b895d8f6e68603a0fb97e69818eab03"
+    }
+  },
+  "authentication": {
+    "algorithm": "ed25519",
+    "keyId": "key_extension_fixture",
+    "payloadDigest": "sha256:71510c556e9ef2955fe30847d460b81983e3699c8173ba0582e8ceb3124b8d2d",
+    "signature": "59c882687c7aa46c8079b06212625a57d85611ccb12ee7dbb02a5ad90b882fdbd797e75953c107ec97058a8d8a6d41965da85d889eafc457ebc8d4faf551fd0e"
+  }
+}

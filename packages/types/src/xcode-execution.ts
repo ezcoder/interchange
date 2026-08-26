@@ -37,9 +37,12 @@ const ArtifactReference = type(/^artifact:[A-Za-z0-9][A-Za-z0-9._:-]{0,191}$/);
 /**
  * Authentication metadata for a contract body. `payloadDigest` is the
  * SHA-256 digest of the canonical body with this authentication object
- * omitted. The Ed25519 signature is made over the ASCII digest string;
- * callers resolve `keyId` from their enrolled trust store rather than
- * accepting key material from the message itself.
+ * omitted. Request digests additionally omit the self-referential
+ * `requestDigest` field. Canonical JSON recursively sorts object keys,
+ * preserves array order, and uses JSON encoding for primitive values. The
+ * Ed25519 signature is made over the ASCII digest string; callers resolve
+ * `keyId` from their enrolled trust store rather than accepting key material
+ * from the message itself.
  */
 export const XcodeExecutionAuthentication = type({
   "+": "reject",
@@ -458,6 +461,7 @@ export const XcodeExecutionCancelRequest = type({
   kind: "'xcode.execution-cancel-request'",
   contractVersion: `'${XCODE_EXECUTION_CONTRACT_VERSION}'`,
   cancelRequestId: Identifier,
+  cancelDigest: SHA256Digest,
   requestId: Identifier,
   requestDigest: SHA256Digest,
   correlationId: Identifier,
@@ -466,6 +470,13 @@ export const XcodeExecutionCancelRequest = type({
   sequence: "number.integer >= 0",
   issuedAt: UTCTimestamp,
   authentication: XcodeExecutionAuthentication,
+}).narrow((request, ctx) => {
+  if (request.authentication.payloadDigest !== request.cancelDigest) {
+    return ctx.mustBe(
+      "a cancellation request whose authentication payloadDigest equals cancelDigest",
+    );
+  }
+  return true;
 });
 export type XcodeExecutionCancelRequest =
   typeof XcodeExecutionCancelRequest.infer;

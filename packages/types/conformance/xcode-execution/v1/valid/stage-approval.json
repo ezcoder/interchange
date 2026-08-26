@@ -1,0 +1,43 @@
+{
+  "kind": "xcode.stage-approval",
+  "contractVersion": "1.0",
+  "approvalId": "approval_01",
+  "status": "approved",
+  "scope": "single_stage",
+  "approvedByPrincipalId": "principal_operator",
+  "approvedAt": "2026-08-26T16:00:00Z",
+  "expiresAt": "2026-08-26T17:00:00Z",
+  "approvedIntentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "binding": {
+    "tenantId": "tenant_acme",
+    "deploymentId": "deployment_release",
+    "plan": {
+      "id": "plan_release",
+      "revision": 3,
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "source": {
+      "repositoryId": "repo_app",
+      "revision": "1111111111111111111111111111111111111111",
+      "treeDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "cleanTreeRequired": true
+    },
+    "workspace": {
+      "id": "workspace_01",
+      "rootId": "root_checked_out_source",
+      "snapshotDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "readOnlySource": true
+    },
+    "stage": {
+      "id": "stage_test",
+      "sequence": 2,
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "authentication": {
+    "algorithm": "ed25519",
+    "keyId": "key_extension_fixture",
+    "payloadDigest": "sha256:ed16d24bdaa769621f4db28abe1d520e14b5bffe09f1606a189056990bfb7390",
+    "signature": "9d65620840bf6bba88b652557f5182688d95f6cd60a24a94e5c3e38009db3b8dfd551b66d78dfb0fb0214bc11accf7ef9b895d8f6e68603a0fb97e69818eab03"
+  }
+}

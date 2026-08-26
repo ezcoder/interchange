@@ -31,6 +31,10 @@ see [`LAYOUT.md`](../LAYOUT.md).
 - [`MESSAGE.md`](./MESSAGE.md) — message transport. Mail as the
   first-class communication primitive, raw MIME storage, JMAP-style
   client views.
+- [`XCODE_EXECUTION_EXTENSION.md`](./XCODE_EXECUTION_EXTENSION.md) —
+  versioned Xcode host-extension contract, immutable approval and source
+  bindings, replay/idempotency rules, authenticated terminal results,
+  conformance fixtures, and the remaining production wiring blocker.
 
 ## HTTP API
 

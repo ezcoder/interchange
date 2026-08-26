@@ -1,0 +1,75 @@
+{
+  "kind": "xcode.execution-result",
+  "contractVersion": "1.0",
+  "terminalDigest": "sha256:4e84ae07a7725ecd906403f65a4f2cac4be32f5e4b77c9aaaec072fe3caee308",
+  "result": {
+    "terminal": true,
+    "requestId": "request_01",
+    "requestDigest": "sha256:71510c556e9ef2955fe30847d460b81983e3699c8173ba0582e8ceb3124b8d2d",
+    "correlationId": "correlation_01",
+    "idempotencyKey": "idempotency_01",
+    "nonce": "dddddddddddddddddddddddddddddddd",
+    "sequence": 7,
+    "cancellationId": "cancel_01",
+    "binding": {
+      "tenantId": "tenant_acme",
+      "deploymentId": "deployment_release",
+      "plan": {
+        "id": "plan_release",
+        "revision": 3,
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "source": {
+        "repositoryId": "repo_app",
+        "revision": "1111111111111111111111111111111111111111",
+        "treeDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "cleanTreeRequired": true
+      },
+      "workspace": {
+        "id": "workspace_01",
+        "rootId": "root_checked_out_source",
+        "snapshotDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "readOnlySource": true
+      },
+      "stage": {
+        "id": "stage_test",
+        "sequence": 2,
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    "operationDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "startedAt": "2026-08-26T16:02:00Z",
+    "completedAt": "2026-08-26T16:03:00Z",
+    "outcome": {
+      "status": "succeeded",
+      "exitCode": 0
+    },
+    "artifacts": {
+      "kind": "xcode.artifact-manifest",
+      "contractVersion": "1.0",
+      "requestId": "request_01",
+      "correlationId": "correlation_other",
+      "stageId": "stage_test",
+      "manifestDigest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "collectionState": "complete",
+      "totalByteCount": 128,
+      "omittedCount": 0,
+      "artifacts": [
+        {
+          "artifactId": "artifact_xcresult",
+          "kind": "xcresult",
+          "ref": "artifact:xcresult_01",
+          "mediaType": "application/vnd.apple.xcresult",
+          "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "byteCount": 128
+        }
+      ]
+    }
+  },
+  "authentication": {
+    "algorithm": "ed25519",
+    "keyId": "key_extension_fixture",
+    "payloadDigest": "sha256:4e84ae07a7725ecd906403f65a4f2cac4be32f5e4b77c9aaaec072fe3caee308",
+    "signature": "58a1bb35d33b2bae77e67997dee4b99cb21342180c3b4edbd5143f59201c4af035f371f6828b2ada0cd13bfa1509c4cafe71021fa924225412dc5c928f4e4e02"
+  }
+}
