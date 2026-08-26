@@ -14,6 +14,27 @@ supply an `XcodeExecutionExtension`; absence fails at capability resolution.
 There is no fallback to mail, the POSIX shell tool, a generic subprocess, or an
 HTTP/provider request.
 
+## AgentFlight branch-plan boundary and integration provenance
+
+AgentFlight-governed workflow branches use
+`agentflight-r<release>-<work-name>-<YYYYMMDD>-<short-run-id>`. AgentFlight must
+generate and validate that name before a future Xcode execution request reaches
+this extension. A manual `integration/...` default is not valid governed input.
+
+This Interchange contract intentionally has no branch-name field and does not
+create, check out, rename, or push a branch. Source authority is the immutable
+repository id, full revision, tree digest, enrolled workspace id, and snapshot
+digest described below. This prevents a mutable branch label from replacing the
+approved source binding.
+
+The 2026-08-26 local integration target was verified at exact commit
+`7f3fdba7870862f404fdb351db2f7bb794053eda`, ten Xcode execution commits above
+local `origin/main` commit `2c43b57562129997f6688a8decac1f7f53f53800`.
+The governed worktree branch is
+`agentflight-r1-interchange-xcode-execution-20260826-3d68509e`. The separate
+source branch `feature/xcode-execution-contract` remains unchanged. No branch
+was pushed as part of this integration record.
+
 ## Closed operation vocabulary
 
 The contract permits these named operations:
