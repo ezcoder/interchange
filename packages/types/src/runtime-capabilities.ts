@@ -10,6 +10,7 @@
 // keys here so every host sees the same canonical map.
 
 import type { MessageTransport } from "./runtime";
+import type { XcodeExecutionExtension } from "./xcode-execution";
 
 /**
  * Registry of capability keys to the value types they resolve to. Keys are
@@ -25,6 +26,12 @@ export interface RuntimeCapabilityMap {
    * for sending and receiving mail.
    */
   "mail.transport": MessageTransport;
+
+  /**
+   * Process-isolated, authenticated Xcode execution extension. The capability
+   * exposes only the versioned closed contract; it is not a shell handle.
+   */
+  "xcode.execution.v1": XcodeExecutionExtension;
 }
 
 export type RuntimeCapabilityKey = keyof RuntimeCapabilityMap;

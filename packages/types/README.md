@@ -34,7 +34,11 @@ pull in the shapes they need:
   retry policy, director and reactor types.
 - `@intx/types/runtime-capabilities` — the capability-registry
   contract harness extensions resolve against (e.g. mail transport,
-  blob reader).
+  Xcode execution).
+- `@intx/types/xcode-execution` — the versioned, closed Xcode extension
+  request, approval, terminal-result, artifact, cancellation, and host
+  capability contracts. The surface contains no shell, arbitrary argument,
+  filesystem-path, or mail escape hatch.
 - `@intx/types/sidecar` — hub-sidecar WebSocket wire frames.
 - `@intx/types/grant-wire` — grant-update wire frames pushed from
   the hub to the sidecar.

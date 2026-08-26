@@ -24,6 +24,10 @@
       "types": "./src/runtime-capabilities.ts",
       "default": "./src/runtime-capabilities.ts"
     },
+    "./xcode-execution": {
+      "types": "./src/xcode-execution.ts",
+      "default": "./src/xcode-execution.ts"
+    },
     "./sidecar": {
       "types": "./src/sidecar.ts",
       "default": "./src/sidecar.ts"
