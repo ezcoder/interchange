@@ -487,10 +487,10 @@ describe("Xcode execution core", () => {
       enrollment: keys.enrollment,
       allowExecutionForTests: true,
       executor: {
-        execute(_plan, signal) {
+        execute(_plan, opts) {
           executionStarted?.();
           return new Promise((resolve) => {
-            signal.addEventListener("abort", () => {
+            opts.signal.addEventListener("abort", () => {
               setTimeout(() => resolve({ exitCode: 1, artifacts: [] }), 5);
             });
           });
@@ -535,8 +535,8 @@ describe("Xcode execution core", () => {
       enrollment: keys.enrollment,
       allowExecutionForTests: true,
       executor: {
-        execute(_plan, signal) {
-          signal.addEventListener("abort", () => {
+        execute(_plan, opts) {
+          opts.signal.addEventListener("abort", () => {
             observedAbort = true;
           });
           return new Promise(() => undefined);

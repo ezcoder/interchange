@@ -5,6 +5,7 @@ import {
   XcodeExecutionRequest,
 } from "@intx/types/xcode-execution";
 
+import { createProductionXcodeCommandExecutor } from "./xcode-command-executor";
 import { createXcodeExecutionCore } from "./xcode-execution-core";
 import { readXcodeExtensionEnrollment } from "./xcode-extension-enrollment";
 
@@ -28,7 +29,16 @@ export async function runXcodeExtensionChild(
   configPath: string,
 ): Promise<void> {
   const enrollment = await readXcodeExtensionEnrollment(configPath);
-  const core = await createXcodeExecutionCore({ enrollment });
+  const executor =
+    enrollment.executionMode === "simulator_only"
+      ? await createProductionXcodeCommandExecutor({
+          storageDir: enrollment.storageDir,
+        })
+      : undefined;
+  const core = await createXcodeExecutionCore({
+    enrollment,
+    ...(executor === undefined ? {} : { executor }),
+  });
   const sink = Bun.stdout.writer();
   let writes: Promise<void> = Promise.resolve();
 

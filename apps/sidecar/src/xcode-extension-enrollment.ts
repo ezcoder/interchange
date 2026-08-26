@@ -44,7 +44,7 @@ export const XcodeExtensionEnrollment = type({
   "+": "reject",
   kind: "'xcode.execution-extension-enrollment'",
   version: "1",
-  executionMode: "'disabled'",
+  executionMode: "'disabled' | 'simulator_only'",
   extension: type({
     "+": "reject",
     keyId: Identifier,

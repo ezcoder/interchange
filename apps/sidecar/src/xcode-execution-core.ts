@@ -42,11 +42,16 @@ export type XcodeCommandExecutionOutput = {
   readonly artifacts: readonly XcodeArtifactCandidate[];
 };
 
-/** Test/future adapter seam. This implementation stage installs no process adapter. */
+export type XcodeCommandExecutorOpts = {
+  readonly signal: AbortSignal;
+  readonly cancellationGraceMs: number;
+};
+
+/** Closed process adapter seam used by the enrolled production child. */
 export interface XcodeCommandExecutor {
   execute(
     plan: XcodeCommandPlan,
-    signal: AbortSignal,
+    opts: XcodeCommandExecutorOpts,
   ): Promise<XcodeCommandExecutionOutput>;
 }
 
@@ -228,12 +233,15 @@ export async function createXcodeExecutionCore(opts: {
         return reject(request, errorCode, true);
       }
 
-      // Deliberate gate for this implementation pass: the enrolled child can
-      // validate and plan, but no production command adapter exists yet.
+      const testExecutionEnabled =
+        opts.allowExecutionForTests === true &&
+        opts.enrollment.executionMode === "disabled";
+      const productionExecutionEnabled =
+        opts.allowExecutionForTests !== true &&
+        opts.enrollment.executionMode === "simulator_only";
       if (
         opts.executor === undefined ||
-        opts.allowExecutionForTests !== true ||
-        opts.enrollment.executionMode !== "disabled"
+        (!testExecutionEnabled && !productionExecutionEnabled)
       ) {
         return reject(request, "policy_rejected", true);
       }
@@ -257,10 +265,15 @@ export async function createXcodeExecutionCore(opts: {
         terminate?.("timed_out");
       }, request.limits.timeoutMs);
 
-      const execution = opts.executor.execute(plan, controller.signal).then(
-        (output) => ({ kind: "output" as const, output }),
-        () => ({ kind: "error" as const }),
-      );
+      const execution = opts.executor
+        .execute(plan, {
+          signal: controller.signal,
+          cancellationGraceMs: request.limits.cancellationGraceMs,
+        })
+        .then(
+          (output) => ({ kind: "output" as const, output }),
+          () => ({ kind: "error" as const }),
+        );
       try {
         const first = await Promise.race([
           execution,
@@ -273,7 +286,7 @@ export async function createXcodeExecutionCore(opts: {
         if (first.kind === "cancelled" || first.kind === "timed_out") {
           await waitForExecutorOrGrace(
             execution,
-            request.limits.cancellationGraceMs,
+            request.limits.cancellationGraceMs + 2_000,
           );
           return finish(
             request,
@@ -550,7 +563,6 @@ async function waitForExecutorOrGrace(
   execution: Promise<unknown>,
   graceMs: number,
 ): Promise<void> {
-  if (graceMs === 0) return;
   await Promise.race([
     execution.then(() => undefined),
     new Promise<void>((resolve) => setTimeout(resolve, graceMs)),

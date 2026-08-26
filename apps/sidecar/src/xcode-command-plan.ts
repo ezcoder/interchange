@@ -11,6 +11,7 @@ import type { XcodeWorkspaceEnrollment } from "./xcode-extension-enrollment";
 
 const XCODEBUILD_EXECUTABLE = "/usr/bin/xcodebuild";
 const XCRUN_EXECUTABLE = "/usr/bin/xcrun";
+const authorizedPlans = new WeakSet<XcodeCommandPlan>();
 
 export type XcodePlannedArtifact = {
   readonly artifactId: string;
@@ -27,8 +28,8 @@ export type XcodePlannedArtifact = {
 
 /**
  * Internal invocation plan. It deliberately has no shell string or environment
- * map. Only the process adapter may consume this value, and production does
- * not install a process adapter in the current implementation stage.
+ * map. Only the fixed production process adapter may consume a plan produced
+ * by this module.
  */
 export type XcodeCommandPlan = {
   readonly executable: typeof XCODEBUILD_EXECUTABLE | typeof XCRUN_EXECUTABLE;
@@ -41,6 +42,15 @@ export class XcodePolicyError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "XcodePolicyError";
+  }
+}
+
+/** Rejects fabricated plans before they can cross the process boundary. */
+export function assertAuthorizedXcodeCommandPlan(plan: XcodeCommandPlan): void {
+  if (!authorizedPlans.has(plan)) {
+    throw new XcodePolicyError(
+      "Xcode command executor received a plan not issued by the closed planner",
+    );
   }
 }
 
@@ -58,18 +68,34 @@ export async function createXcodeCommandPlan(opts: {
   validateSimulator(operation, opts.workspace);
 
   if (operation.tool === "xcodebuild") {
-    return createXcodebuildPlan(
-      opts.request,
-      workspaceRoot,
-      opts.requestStateDir,
+    return authorizePlan(
+      await createXcodebuildPlan(
+        opts.request,
+        workspaceRoot,
+        opts.requestStateDir,
+      ),
     );
   }
-  return createSimctlPlan(
-    operation,
-    workspaceRoot,
-    opts.requestStateDir,
-    opts.resolveInputArtifact,
+  return authorizePlan(
+    await createSimctlPlan(
+      operation,
+      workspaceRoot,
+      opts.requestStateDir,
+      opts.resolveInputArtifact,
+    ),
   );
+}
+
+function authorizePlan(plan: XcodeCommandPlan): XcodeCommandPlan {
+  const frozen = Object.freeze({
+    ...plan,
+    args: Object.freeze([...plan.args]),
+    artifacts: Object.freeze(
+      plan.artifacts.map((artifact) => Object.freeze({ ...artifact })),
+    ),
+  });
+  authorizedPlans.add(frozen);
+  return frozen;
 }
 
 async function validateWorkspaceBinding(

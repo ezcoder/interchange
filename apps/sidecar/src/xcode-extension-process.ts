@@ -26,7 +26,7 @@ const ReadyFrame = type({
   contractVersion: "'1.0'",
   keyId: "string",
   publicKeyHex: /^[0-9a-f]{64}$/,
-  executionMode: "'disabled'",
+  executionMode: "'disabled' | 'simulator_only'",
 });
 const ErrorFrame = type({
   "+": "reject",
