@@ -81,6 +81,7 @@ export function validateEnrollmentSemantics(
   }
 
   const tenantIds = new Set<string>();
+  const cancellationKeyIds = new Set<string>();
   for (const tenant of enrollment.tenants) {
     if (tenantIds.has(tenant.tenantId)) {
       throw new Error(`Duplicate Xcode tenant enrollment ${tenant.tenantId}`);
@@ -93,6 +94,14 @@ export function validateEnrollmentSemantics(
       "cancellation",
       tenant.cancellationKeys,
     );
+    for (const key of tenant.cancellationKeys) {
+      if (cancellationKeyIds.has(key.keyId)) {
+        throw new Error(
+          `Cancellation keyId ${key.keyId} is enrolled for more than one tenant`,
+        );
+      }
+      cancellationKeyIds.add(key.keyId);
+    }
 
     const workspaceBindings = new Set<string>();
     for (const workspace of tenant.workspaces) {

@@ -286,7 +286,14 @@ async function createSimctlPlan(
       return {
         executable: XCRUN_EXECUTABLE,
         cwd: workspaceRoot,
-        args: [...prefix, "--type=png", outputPath],
+        args: [
+          "simctl",
+          "io",
+          operation.simulatorId,
+          "screenshot",
+          "--type=png",
+          outputPath,
+        ],
         artifacts: [
           {
             artifactId: operation.outputArtifactId,

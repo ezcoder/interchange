@@ -187,8 +187,9 @@ describe("Xcode command planning", () => {
     });
     expect(screenshotPlan.args).toEqual([
       "simctl",
-      "screenshot",
+      "io",
       "simulator_fixture_01",
+      "screenshot",
       "--type=png",
       path.join(state, "screen_01.png"),
     ]);
