@@ -3,10 +3,11 @@
 ## Status
 
 Contract version `1.0` is defined by
-`@intx/types/xcode-execution`. It is a host-extension contract, not a
-production executor. This repository does not invoke `xcodebuild`, `xcrun`,
-`simctl`, Apple services, GitHub, or a source-control mutation through this
-surface.
+`@intx/types/xcode-execution`. The sidecar includes its closed production
+executor, but enrollment remains disabled by default and requires a separate
+durable host-enrollment action before simulator-only execution can start. No
+`xcodebuild`, `xcrun`, `simctl`, or RipCat invocation was performed while
+implementing this stage.
 
 The canonical host capability key is `xcode.execution.v1`. Hosts explicitly
 supply an `XcodeExecutionExtension`; absence fails at capability resolution.
@@ -134,9 +135,12 @@ The child owns:
 3. exact workspace/root/snapshot/source enrollment checks plus realpath escape
    protection for project and workspace containers;
 4. deterministic direct-process plans with no shell field or environment map;
-5. a content-addressed opaque artifact store with request/protocol caps,
+5. a production executor that accepts only plans issued by that closed planner,
+   directly spawns a new process group, and applies timeout/cancellation as
+   `SIGTERM` -> request grace -> `SIGKILL`;
+6. a content-addressed opaque artifact store with request/protocol caps,
    SHA-256 digests, deterministic manifest ordering, and omission accounting;
-6. Ed25519-signed structured terminal results for success, failure, rejection,
+7. Ed25519-signed structured terminal results for success, failure, rejection,
    cancellation, and timeout paths.
 
 The host publishes a standard `RuntimeCapabilities` value on the loaded-tool
@@ -166,39 +170,140 @@ is recomputed over canonical `{ binding, operation, limits }`. Request and
 approval signatures are then verified independently against their enrolled
 keys before durable reservation or planning.
 
-## Deliberate no-execution gate
+## Production executor boundary
 
-Enrollment currently requires `"executionMode": "disabled"`. The production
-child has no `XcodeCommandExecutor`, so an otherwise valid, allowlisted request
-is planned and ends in a signed `policy_rejected` terminal without invoking
-`xcodebuild`, `xcrun`, `simctl`, RipCat, or any other subprocess. Tests inject
-an in-memory executor behind an explicit test-only gate to exercise artifact,
-cancellation, timeout, and terminal-signing behavior; that seam is unreachable
-from the child binary.
+`XcodeCommandExecutor` has no production configuration seam for an executable,
+argv, environment, cwd, or shell. It accepts only object-identity-sealed plans
+issued by `createXcodeCommandPlan`; fabricated plans fail before spawn. The
+adapter uses Node's direct `spawn` with `shell: false`, ignored stdio, and
+`detached: true`. The only executable values the plan type and planner can
+produce are `/usr/bin/xcodebuild` and `/usr/bin/xcrun`.
 
-## Exact prerequisite for the first real RipCat simulator plan
+The child does not inherit the sidecar environment. Each tool subprocess gets
+only this fixed environment:
 
-The code prerequisite is a separately reviewed production
-`XcodeCommandExecutor` inside `xcode-execution-child` that consumes only
-`XcodeCommandPlan`, uses direct argv spawning (never a shell), supplies a fixed
-minimal environment, captures no free-form output in the terminal contract,
-packages only declared artifacts, and implements process-group
-`SIGTERM` -> request grace -> `SIGKILL` cancellation/timeout. Only after that
-adapter passes the existing process and conformance suite may enrollment gain
-an execution-enabled mode.
+```text
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+HOME=<storageDir>/executor-runtime/home
+CFFIXED_USER_HOME=<storageDir>/executor-runtime/home
+TMPDIR=<storageDir>/executor-runtime/tmp/
+USER=interchange-xcode
+LOGNAME=interchange-xcode
+LANG=C.UTF-8
+LC_ALL=C.UTF-8
+```
 
-The operational prerequisite is an immutable RipCat enrollment whose values
-exactly match the approved request:
+The executor discards stdout and stderr. It packages only paths declared by the
+closed plan; absent declared artifacts are omitted, regular files are read
+directly, and directory bundles are encoded as deterministic normalized POSIX
+tar bytes before entering the content-addressed artifact store. It never scans
+the workspace for undeclared outputs. Immediately before every spawn it also
+re-hashes the sealed plan's snapshot manifest, tracked file set, content,
+symlinks, executable bits, and read-only permissions to close the startup-to-
+execution drift window.
 
-1. a clean, read-only RipCat checkout at the exact 40- or 64-hex revision;
-2. its repository id, tree digest, workspace snapshot digest, absolute root,
-   `workspaceId`, and `rootId` recorded in the enrollment;
-3. the intended simulator UDID and `ios` platform recorded in that workspace;
-4. tenant request/approval/cancellation public keys plus a 32-byte extension
-   Ed25519 seed whose derived public key equals `extension.publicKeyHex`;
-5. a request validity window long enough for the timeout plus cancellation
-   grace, and an approval over canonical `{ binding, operation, limits }`.
+Every spawn starts a new process group. Timeout and authenticated cancellation
+abort the executor, which signals the negative process-group id with `SIGTERM`,
+waits exactly the request's bounded `cancellationGraceMs`, sends `SIGKILL` if
+the group is still alive, and waits for process settlement before the core
+emits its authenticated terminal result.
 
-Until both prerequisites are present, the first RipCat plan must remain
-fail-closed in disabled mode. No real RipCat, Xcode, simulator, archive,
-export, upload, or device operation is part of this implementation stage.
+## Disabled-by-default production gate
+
+The example and normal enrollment mode remain `"executionMode": "disabled"`.
+In that mode the child does not construct the production executor. A valid,
+allowlisted request therefore ends in a signed `policy_rejected` terminal.
+
+Changing the JSON to `"simulator_only"` is necessary but not sufficient. The
+operator must also run the host enrollment command. It validates the immutable
+snapshot manifests and fixed executables, then writes a mode-`0600` state file
+at `<storageDir>/host/host-enrollment.json`. That state binds `hostId`, the
+fixed `apple_simulator_only_v1` policy, and the digest of the complete
+enrollment JSON. The child verifies it before sending its ready frame. Any
+enrollment edit invalidates the state and startup fails closed until an
+operator enrolls the revised configuration again.
+
+## Exact RipCat snapshot and host enrollment procedure
+
+These commands prepare enrollment state only. They do **not** invoke
+`xcodebuild`, `xcrun`, `simctl`, or RipCat. Use absolute paths throughout:
+
+```bash
+export RIPCAT_SOURCE=/absolute/path/to/clean/ripcat-checkout
+export XCODE_ENROLLMENT_DIR=/absolute/operator-owned/xcode-enrollment
+export XCODE_SNAPSHOTS_DIR=/absolute/operator-owned/xcode-snapshots
+export XCODE_STATE_DIR=/absolute/sidecar-data/xcode-extension
+export XCODE_ENROLLMENT=$XCODE_ENROLLMENT_DIR/ripcat-xcode-enrollment.json
+export RIPCAT_WORKSPACE=$XCODE_ENROLLMENT_DIR/ripcat-workspace.json
+export XCODE_EXTENSION_KEY=$XCODE_ENROLLMENT_DIR/xcode-extension.ed25519
+export RIPCAT_SIMULATOR_ID=THE_ALREADY_CHOSEN_SIMULATOR_UDID
+
+mkdir -p "$XCODE_ENROLLMENT_DIR" "$XCODE_SNAPSHOTS_DIR" "$XCODE_STATE_DIR"
+chmod 700 "$XCODE_ENROLLMENT_DIR" "$XCODE_SNAPSHOTS_DIR" "$XCODE_STATE_DIR"
+
+apps/sidecar/bin/xcode-enroll key \
+  --private-key "$XCODE_EXTENSION_KEY" \
+  --key-id xcode_extension_ripcat_01
+
+apps/sidecar/bin/xcode-enroll workspace \
+  --source "$RIPCAT_SOURCE" \
+  --snapshots-dir "$XCODE_SNAPSHOTS_DIR" \
+  --workspace-id workspace_ripcat_snapshot_01 \
+  --root-id root_ripcat_snapshot_01 \
+  --repository-id repo_ripcat \
+  --platform ios \
+  --simulator-id "$RIPCAT_SIMULATOR_ID" \
+  --output "$RIPCAT_WORKSPACE"
+```
+
+The workspace command requires a clean Git worktree, reads the full HEAD with
+fixed direct `/usr/bin/git` invocations, rejects submodules and escaping
+symlinks, copies only tracked files, computes the source-tree and snapshot
+digests, writes `.interchange-xcode-snapshot.json`, and removes write bits from
+the snapshot. It does not discover or boot a simulator; the operator supplies
+the already reviewed UDID.
+
+Create `$XCODE_ENROLLMENT` from
+`docs/xcode-execution-enrollment.example.json` with mode `0600`. Copy the exact
+`extension` object printed by the key command and the exact workspace object in
+`$RIPCAT_WORKSPACE`. Set `storageDir` to `$XCODE_STATE_DIR`; set a stable local
+`host.hostId`; and install the tenant's request, approval, and cancellation
+public keys. Keep this value initially:
+
+```json
+"executionMode": "disabled"
+```
+
+Verify the prepared snapshot and run the sidecar in fail-closed mode:
+
+```bash
+chmod 600 "$XCODE_ENROLLMENT"
+apps/sidecar/bin/xcode-enroll verify --enrollment "$XCODE_ENROLLMENT"
+SIDECAR_XCODE_EXTENSION_ENROLLMENT="$XCODE_ENROLLMENT" \
+  bun bin/dev.ts --no-admin-ui
+```
+
+That startup supplies the capability but cannot execute a command. Stop the
+sidecar before changing enrollment. Only after the snapshot values, simulator
+UDID, tenant keys, and first RipCat request/approval have been reviewed, change
+the one field to:
+
+```json
+"executionMode": "simulator_only"
+```
+
+Then explicitly bind and verify the production host state:
+
+```bash
+apps/sidecar/bin/xcode-enroll host --enrollment "$XCODE_ENROLLMENT"
+apps/sidecar/bin/xcode-enroll verify --enrollment "$XCODE_ENROLLMENT"
+SIDECAR_XCODE_EXTENSION_ENROLLMENT="$XCODE_ENROLLMENT" \
+  bun bin/dev.ts --no-admin-ui
+```
+
+These final commands still do not submit an execution request. The first
+RipCat simulator-only package must resolve `xcode.execution.v1` and submit the
+separately authenticated request whose source, snapshot, stage, operation,
+limits, approval, and delivery fields exactly match this enrollment. No real
+RipCat or Apple tool invocation was performed while implementing or testing
+this stage.

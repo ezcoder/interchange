@@ -149,10 +149,15 @@ describe("production Xcode command executor boundary", () => {
     const plan = await createAuthorizedPlan();
     const exit = deferredExit();
     const signals: string[] = [];
+    let markSpawned: (() => void) | undefined;
+    const spawned = new Promise<void>((resolve) => {
+      markSpawned = resolve;
+    });
     const executor = createXcodeCommandExecutorForTests({
       fixedEnvironment: {},
       spawner: {
         spawn() {
+          markSpawned?.();
           return { pid: 9876, exited: exit.promise };
         },
         signalProcessGroup(pid, signal) {
@@ -168,6 +173,7 @@ describe("production Xcode command executor boundary", () => {
       signal: controller.signal,
       cancellationGraceMs: 5,
     });
+    await spawned;
     controller.abort("timed_out");
 
     await expect(execution).rejects.toThrow("process group terminated");

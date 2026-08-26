@@ -23,6 +23,7 @@ import type {
   XcodeCommandExecutor,
   XcodeCommandExecutorOpts,
 } from "./xcode-execution-core";
+import { verifyEnrolledWorkspaceSnapshot } from "./xcode-workspace-snapshot";
 
 const FIXED_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 const PROCESS_SETTLE_ALLOWANCE_MS = 2_000;
@@ -72,12 +73,14 @@ export async function createProductionXcodeCommandExecutor(opts: {
       LC_ALL: "C.UTF-8",
     },
     createNodeProcessSpawner(),
+    async (plan) => verifyEnrolledWorkspaceSnapshot(plan.workspace),
   );
 }
 
 function createExecutor(
   fixedEnvironment: Readonly<Record<string, string>>,
   spawner: DirectProcessSpawner,
+  verifyWorkspace: (plan: XcodeCommandPlan) => Promise<void>,
 ): XcodeCommandExecutor {
   return {
     async execute(
@@ -85,6 +88,7 @@ function createExecutor(
       opts: XcodeCommandExecutorOpts,
     ): Promise<XcodeCommandExecutionOutput> {
       assertAuthorizedXcodeCommandPlan(plan);
+      await verifyWorkspace(plan);
       if (opts.signal.aborted) {
         throw new Error("Xcode command was cancelled before direct spawn");
       }
@@ -457,7 +461,11 @@ export function createXcodeCommandExecutorForTests(opts: {
   fixedEnvironment: Readonly<Record<string, string>>;
   spawner: DirectProcessSpawner;
 }): XcodeCommandExecutor {
-  return createExecutor(opts.fixedEnvironment, opts.spawner);
+  return createExecutor(
+    opts.fixedEnvironment,
+    opts.spawner,
+    async () => undefined,
+  );
 }
 
 export type { DirectProcessHandle, DirectProcessSpawner };

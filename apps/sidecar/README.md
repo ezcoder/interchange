@@ -22,7 +22,10 @@ dir), and the cache and registry size caps are read through
 `xcode.execution.v1` enrollment file. The sidecar then launches the
 process-isolated `xcode-execution-child`, verifies its enrolled Ed25519
 identity, and supplies the extension through the harness capability registry.
-The only supported enrollment mode is currently `disabled`: validation,
-deterministic planning, durable replay protection, artifact collection tests,
-and signed terminal results are implemented, but production launches no Xcode
-or simulator command. See `docs/XCODE_EXECUTION_EXTENSION.md`.
+Enrollment defaults to `disabled`, which never constructs the production
+executor. Simulator-only execution additionally requires a read-only snapshot
+manifest and configuration-bound host state created by
+`bin/xcode-enroll`; changing the JSON mode alone fails startup. The executor
+uses fixed-environment direct process-group spawning with no shell or generic
+argv surface. See `docs/XCODE_EXECUTION_EXTENSION.md` for the exact enrollment
+and startup procedure.

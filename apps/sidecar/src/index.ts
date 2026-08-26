@@ -65,7 +65,8 @@ const registryMaxTarballBytes = readRegistryMaxTarballBytes();
 // Xcode execution is opt-in and fail-closed. When enrolled, the sidecar
 // launches a dedicated child whose only IPC vocabulary is the typed
 // xcode.execution.v1 request/cancel contract. The child receives no inherited
-// environment and production execution remains disabled in this stage.
+// environment. Production execution is disabled unless the child validates
+// an explicit simulator-only host enrollment bound to the complete config.
 const xcodeEnrollmentPath = process.env["SIDECAR_XCODE_EXTENSION_ENROLLMENT"];
 const xcodeExtensionHost =
   xcodeEnrollmentPath !== undefined && xcodeEnrollmentPath.trim() !== ""

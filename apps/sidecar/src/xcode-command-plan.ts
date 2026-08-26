@@ -35,6 +35,7 @@ export type XcodeCommandPlan = {
   readonly executable: typeof XCODEBUILD_EXECUTABLE | typeof XCRUN_EXECUTABLE;
   readonly args: readonly string[];
   readonly cwd: string;
+  readonly workspace: XcodeWorkspaceEnrollment;
   readonly artifacts: readonly XcodePlannedArtifact[];
 };
 
@@ -74,6 +75,7 @@ export async function createXcodeCommandPlan(opts: {
         workspaceRoot,
         opts.requestStateDir,
       ),
+      opts.workspace,
     );
   }
   return authorizePlan(
@@ -83,12 +85,21 @@ export async function createXcodeCommandPlan(opts: {
       opts.requestStateDir,
       opts.resolveInputArtifact,
     ),
+    opts.workspace,
   );
 }
 
-function authorizePlan(plan: XcodeCommandPlan): XcodeCommandPlan {
+function authorizePlan(
+  plan: Omit<XcodeCommandPlan, "workspace">,
+  workspace: XcodeWorkspaceEnrollment,
+): XcodeCommandPlan {
   const frozen = Object.freeze({
     ...plan,
+    workspace: Object.freeze({
+      ...workspace,
+      allowedPlatforms: [...workspace.allowedPlatforms],
+      allowedSimulatorIds: [...workspace.allowedSimulatorIds],
+    }),
     args: Object.freeze([...plan.args]),
     artifacts: Object.freeze(
       plan.artifacts.map((artifact) => Object.freeze({ ...artifact })),
@@ -178,7 +189,7 @@ async function createXcodebuildPlan(
   request: XcodeExecutionRequest,
   workspaceRoot: string,
   requestStateDir: string,
-): Promise<XcodeCommandPlan> {
+): Promise<Omit<XcodeCommandPlan, "workspace">> {
   const operation = request.operation;
   if (operation.tool !== "xcodebuild") {
     throw new XcodePolicyError("internal planner operation mismatch");
@@ -276,7 +287,7 @@ async function createSimctlPlan(
   workspaceRoot: string,
   requestStateDir: string,
   resolveInputArtifact: (ref: string) => Promise<string>,
-): Promise<XcodeCommandPlan> {
+): Promise<Omit<XcodeCommandPlan, "workspace">> {
   const prefix = ["simctl", operation.action, operation.simulatorId];
   switch (operation.action) {
     case "boot":
