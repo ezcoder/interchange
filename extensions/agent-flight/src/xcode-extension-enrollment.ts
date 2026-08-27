@@ -3,6 +3,7 @@ import path from "node:path";
 import { type } from "arktype";
 
 import { hexDecode } from "@intx/types";
+import type { RuntimeExtensionEnrollment } from "@intx/types/runtime-extensions";
 import type { XcodeExecutionTrustedKey } from "./xcode-execution-auth";
 import type { XcodeExecutionBinding } from "./xcode-execution";
 
@@ -60,7 +61,8 @@ export const XcodeExtensionEnrollment = type({
   storageDir: "string > 0",
   tenants: TenantEnrollment.array(),
 });
-export type XcodeExtensionEnrollment = typeof XcodeExtensionEnrollment.infer;
+export type XcodeExtensionEnrollment = typeof XcodeExtensionEnrollment.infer &
+  RuntimeExtensionEnrollment<"disabled" | "simulator_only">;
 export type XcodeWorkspaceEnrollment = typeof WorkspaceEnrollment.infer;
 export type XcodeTenantEnrollment = typeof TenantEnrollment.infer;
 

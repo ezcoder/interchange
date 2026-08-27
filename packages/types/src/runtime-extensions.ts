@@ -64,9 +64,9 @@ export interface RuntimeExtensionArtifact {
 }
 
 /** Common structural seam for durable, operator-owned extension enrollment. */
-export interface RuntimeExtensionEnrollment {
+export interface RuntimeExtensionEnrollment<Mode extends string = string> {
   readonly kind: string;
-  readonly mode: string;
+  readonly executionMode: Mode;
   readonly storageDir: string;
 }
 

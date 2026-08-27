@@ -1,6 +1,8 @@
 import { type } from "arktype";
 import {
   createRuntimeCapabilityToken,
+  type AuthenticatedExtensionResult,
+  type RuntimeExtensionArtifact,
   type RuntimeExtensionConformance,
   type RuntimeExtensionDescriptor,
 } from "@intx/types/runtime-extensions";
@@ -328,7 +330,8 @@ export const XcodeArtifact = type({
   sha256: SHA256Digest,
   byteCount: `0 <= number.integer <= ${XCODE_EXECUTION_MAX_ARTIFACT_BYTES}`,
 });
-export type XcodeArtifact = typeof XcodeArtifact.infer;
+export type XcodeArtifact = typeof XcodeArtifact.infer &
+  RuntimeExtensionArtifact;
 
 /** Bounded, digest-addressed artifacts only; never raw output, paths, or URLs. */
 export const ArtifactManifest = type({
@@ -472,7 +475,11 @@ export const XcodeExecutionResult = type({
   }
   return true;
 });
-export type XcodeExecutionResult = typeof XcodeExecutionResult.infer;
+export type XcodeExecutionResult = typeof XcodeExecutionResult.infer &
+  AuthenticatedExtensionResult<
+    XcodeExecutionTerminalResult,
+    XcodeExecutionAuthentication
+  >;
 
 /** Authenticated cancellation request bound to one original request. */
 export const XcodeExecutionCancelRequest = type({
