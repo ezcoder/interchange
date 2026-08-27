@@ -1,5 +1,6 @@
 {
   "lockfileVersion": 1,
+  "configVersion": 0,
   "workspaces": {
     "": {
       "name": "interchange",
@@ -242,6 +243,13 @@
         "@intx/storage-isogit": "workspace:*",
         "@intx/tools-mail": "workspace:*",
         "@intx/tools-posix": "workspace:*",
+        "@intx/types": "workspace:*",
+      },
+    },
+    "examples/runtime-extension-echo": {
+      "name": "@intx/example-runtime-extension-echo",
+      "version": "0.1.0",
+      "dependencies": {
         "@intx/types": "workspace:*",
       },
     },
@@ -839,6 +847,8 @@
     "@intx/example-posix-demo": ["@intx/example-posix-demo@workspace:examples/posix-demo"],
 
     "@intx/example-ring-demo": ["@intx/example-ring-demo@workspace:examples/ring-demo"],
+
+    "@intx/example-runtime-extension-echo": ["@intx/example-runtime-extension-echo@workspace:examples/runtime-extension-echo"],
 
     "@intx/harness": ["@intx/harness@workspace:packages/harness"],
 

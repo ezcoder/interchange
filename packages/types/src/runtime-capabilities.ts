@@ -1,92 +1,71 @@
 // Typed registry of host-provided capabilities that tool packages request at
-// handler-init. The host (sidecar harness, or an alternate runtime) builds a
-// RuntimeCapabilities instance and hands it to each tool package's factory;
-// the package calls `resolve` to obtain typed handles to host services.
-//
-// The map is the extension point: new capabilities are added by extending
-// RuntimeCapabilityMap inside this file. TypeScript permits module
-// augmentation of the interface from any consumer, but augmentation from
-// outside @intx/types is not the supported extension path; contribute
-// keys here so every host sees the same canonical map.
+// handler-init. Built-in capabilities retain their canonical string overload;
+// independently shipped extensions use typed RuntimeCapabilityToken values so
+// product contracts do not have to augment or edit this core map.
 
 import type { MessageTransport } from "./runtime";
+import type {
+  RuntimeCapabilityBinding,
+  RuntimeCapabilityToken,
+} from "./runtime-extensions";
 import type { XcodeExecutionExtension } from "./xcode-execution";
 
-/**
- * Registry of capability keys to the value types they resolve to. Keys are
- * dotted strings scoped by subsystem (e.g. `mail.transport`).
- *
- * Adding a capability: extend this interface with the new key and its value
- * type, then have a host populate it when constructing a
- * `RuntimeCapabilities`.
- */
+/** Built-in capability keys owned by Interchange core. */
 export interface RuntimeCapabilityMap {
-  /**
-   * The bound agent's message transport — the SMTP/IMAP-equivalent handle
-   * for sending and receiving mail.
-   */
+  /** The bound agent's message transport. */
   "mail.transport": MessageTransport;
 
-  /**
-   * Process-isolated, authenticated Xcode execution extension. The capability
-   * exposes only the versioned closed contract; it is not a shell handle.
-   */
+  /** @deprecated Product extensions should own typed capability tokens. */
   "xcode.execution.v1": XcodeExecutionExtension;
 }
 
 export type RuntimeCapabilityKey = keyof RuntimeCapabilityMap;
 
-/**
- * Host-provided capability registry. Tool packages receive an instance at
- * construction; `resolve` is intended to be called once per key at
- * handler-init, with the returned handle held for the deploy lifetime.
- * `resolve` throws naming the key when the host did not provide a value
- * for it.
- */
+/** Host-provided capability registry. */
 export interface RuntimeCapabilities {
   resolve<K extends RuntimeCapabilityKey>(key: K): RuntimeCapabilityMap[K];
+  resolve<Value>(token: RuntimeCapabilityToken<Value>): Value;
 }
 
 /**
- * Build a resolver from a partial map of capability values. The map is
- * snapshotted at construction — later mutation of the input is not visible
- * to `resolve`. Keys absent from the snapshot throw at resolve-time with a
- * message naming the key.
- *
- * Use this from any host (harness, test harness, alternate runtime) that
- * wants the standard resolver semantics without re-implementing the
- * throw-on-missing plumbing.
+ * Build a resolver from core values plus independently typed extension
+ * bindings. Both inputs are snapshotted and duplicate keys fail closed.
  */
 export function createRuntimeCapabilities(
   values: Partial<RuntimeCapabilityMap>,
+  extensionBindings: readonly RuntimeCapabilityBinding<unknown>[] = [],
 ): RuntimeCapabilities {
-  // Snapshot the input. The resolver's lifecycle contract is "resolved
-  // once at handler-init, held for the deploy lifetime" — later mutation
-  // of the input map by the host must not be observable here.
-  const snapshot: Partial<RuntimeCapabilityMap> = { ...values };
+  const snapshot = new Map<string, unknown>(Object.entries(values));
+  for (const binding of extensionBindings) {
+    if (snapshot.has(binding.token.key)) {
+      throw new Error(
+        `Runtime capability "${binding.token.key}" was provided more than once`,
+      );
+    }
+    snapshot.set(binding.token.key, binding.value);
+  }
 
   return {
-    resolve<K extends RuntimeCapabilityKey>(key: K): RuntimeCapabilityMap[K] {
-      // Object.hasOwn distinguishes "host did not provide" from "host
-      // provided undefined". Both are distinct failures the host
-      // should hear about separately. No capability in
-      // RuntimeCapabilityMap currently resolves to undefined, so the
-      // second check is a defensive guard against a host accidentally
-      // wiring an undefined value to a non-nullable capability slot;
-      // adding a nullable capability in the future means revisiting
-      // this branch.
-      if (!Object.hasOwn(snapshot, key)) {
+    resolve<Value>(
+      keyOrToken: RuntimeCapabilityKey | RuntimeCapabilityToken<Value>,
+    ): Value {
+      const key = typeof keyOrToken === "string" ? keyOrToken : keyOrToken.key;
+      if (!snapshot.has(key)) {
         throw new Error(
-          `Runtime capability "${String(key)}" was requested but not provided by the host`,
+          `Runtime capability "${key}" was requested but not provided by the host`,
         );
       }
-      const value = snapshot[key];
+      const value = snapshot.get(key);
       if (value === undefined) {
         throw new Error(
-          `Runtime capability "${String(key)}" was provided as undefined; no current capability resolves to undefined`,
+          `Runtime capability "${key}" was provided as undefined; no current capability resolves to undefined`,
         );
       }
-      return value;
+      // The only way to construct a typed extension entry is
+      // bindRuntimeCapability(token, value). The registry erases heterogeneous
+      // values in storage and restores the token's type at this single seam.
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- typed token/binding pair is checked at construction
+      return value as Value;
     },
   };
 }

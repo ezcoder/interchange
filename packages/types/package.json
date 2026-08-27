@@ -24,6 +24,10 @@
       "types": "./src/runtime-capabilities.ts",
       "default": "./src/runtime-capabilities.ts"
     },
+    "./runtime-extensions": {
+      "types": "./src/runtime-extensions.ts",
+      "default": "./src/runtime-extensions.ts"
+    },
     "./xcode-execution": {
       "types": "./src/xcode-execution.ts",
       "default": "./src/xcode-execution.ts"
