@@ -8,9 +8,9 @@ import type {
   XcodeExecutionAuthentication,
   XcodeExecutionRequest,
   XcodeExecutionResult,
-} from "@intx/types/xcode-execution";
+} from "./xcode-execution";
 
-import { verifyEd25519 } from "./keys";
+import { verifyEd25519 } from "@intx/crypto-node";
 
 export type XcodeExecutionTrustedKey = {
   readonly keyId: string;

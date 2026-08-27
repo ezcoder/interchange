@@ -16,7 +16,6 @@ import { createTarballCache } from "@intx/tool-packaging";
 
 import { readCacheMaxBytes, readRegistryMaxTarballBytes } from "./config";
 import { createDefaultHarnessBuilder } from "./default-harness";
-import { createProcessIsolatedXcodeExecutionExtension } from "./xcode-extension-process";
 // Pull the workflow-host wiring factory into the sidecar's module
 // graph so the supervisor surface is reachable from this binary.
 // `createSidecarDeployRouter` is the production routing the
@@ -61,19 +60,6 @@ const cacheRoot =
     : path.join(dataDir, "cache", "tarballs");
 const cacheMaxBytes = readCacheMaxBytes();
 const registryMaxTarballBytes = readRegistryMaxTarballBytes();
-
-// Xcode execution is opt-in and fail-closed. When enrolled, the sidecar
-// launches a dedicated child whose only IPC vocabulary is the typed
-// xcode.execution.v1 request/cancel contract. The child receives no inherited
-// environment. Production execution is disabled unless the child validates
-// an explicit simulator-only host enrollment bound to the complete config.
-const xcodeEnrollmentPath = process.env["SIDECAR_XCODE_EXTENSION_ENROLLMENT"];
-const xcodeExtensionHost =
-  xcodeEnrollmentPath !== undefined && xcodeEnrollmentPath.trim() !== ""
-    ? await createProcessIsolatedXcodeExecutionExtension({
-        enrollmentPath: xcodeEnrollmentPath,
-      })
-    : undefined;
 
 // Phase 4.7 latency-gate hook. When `SIDECAR_LATENCY_BENCH_FILE` names a
 // path, the deploy router wires the supervisor's `onDispatchTiming`
@@ -369,9 +355,6 @@ const orchestrator = createSidecarOrchestrator({
     cacheRoot,
     cacheMaxBytes,
     registryMaxTarballBytes,
-    ...(xcodeExtensionHost === undefined
-      ? {}
-      : { xcodeExecution: xcodeExtensionHost.extension }),
   }),
   createAgentCrypto: createNodeCrypto,
   cryptoOps: {

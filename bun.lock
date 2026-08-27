@@ -253,6 +253,19 @@
         "@intx/types": "workspace:*",
       },
     },
+    "extensions/agent-flight": {
+      "name": "@intx/agent-flight-extension",
+      "version": "0.1.0",
+      "bin": {
+        "agent-flight-xcode-enroll": "./bin/xcode-enroll",
+        "agent-flight-xcode-execution-child": "./bin/xcode-execution-child",
+      },
+      "dependencies": {
+        "@intx/crypto-node": "workspace:*",
+        "@intx/types": "workspace:*",
+        "arktype": "catalog:",
+      },
+    },
     "packages/agent": {
       "name": "@intx/agent",
       "version": "0.1.2",
@@ -815,6 +828,8 @@
     "@intx/admin-ui": ["@intx/admin-ui@workspace:apps/admin-ui"],
 
     "@intx/agent": ["@intx/agent@workspace:packages/agent"],
+
+    "@intx/agent-flight-extension": ["@intx/agent-flight-extension@workspace:extensions/agent-flight"],
 
     "@intx/authz": ["@intx/authz@workspace:packages/authz"],
 

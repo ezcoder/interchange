@@ -3,8 +3,8 @@ import path from "node:path";
 import { type } from "arktype";
 
 import { hexDecode } from "@intx/types";
-import type { XcodeExecutionTrustedKey } from "@intx/crypto-node";
-import type { XcodeExecutionBinding } from "@intx/types/xcode-execution";
+import type { XcodeExecutionTrustedKey } from "./xcode-execution-auth";
+import type { XcodeExecutionBinding } from "./xcode-execution";
 
 const Digest = type(/^sha256:[0-9a-f]{64}$/);
 const GitRevision = type(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/);

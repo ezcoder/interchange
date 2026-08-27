@@ -4,15 +4,14 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import { generateKeyPair, importPrivateKeyBytes } from "@intx/crypto-node";
 import {
   digestXcodeExecutionPayload,
-  generateKeyPair,
-  importPrivateKeyBytes,
   verifyXcodeExecutionCancelAcknowledgementAuthentication,
   verifyXcodeExecutionResultAuthentication,
   xcodeExecutionCancelRequestAuthenticationPayload,
   xcodeExecutionRequestAuthenticationPayload,
-} from "@intx/crypto-node";
+} from "./xcode-execution-auth";
 import { hexEncode } from "@intx/types";
 import {
   getXcodeExecutionResultConformanceIssues,
@@ -20,7 +19,7 @@ import {
   XcodeExecutionRequest,
   type XcodeExecutionLimits,
   type XcodeExecutionOperation,
-} from "@intx/types/xcode-execution";
+} from "./xcode-execution";
 
 import {
   createXcodeExecutionCore,

@@ -32,13 +32,11 @@ pull in the shapes they need:
   `ContextStore`, `ToolRunner`, `ToolDefinition`, `InferenceSource`
   (the resolved provider/model/credential a call executes against),
   retry policy, director and reactor types.
-- `@intx/types/runtime-capabilities` — the capability-registry
-  contract harness extensions resolve against (e.g. mail transport,
-  Xcode execution).
-- `@intx/types/xcode-execution` — the versioned, closed Xcode extension
-  request, approval, terminal-result, artifact, cancellation, and host
-  capability contracts. The surface contains no shell, arbitrary argument,
-  filesystem-path, or mail escape hatch.
+- `@intx/types/runtime-capabilities` — the typed capability-registry
+  contract that harness extensions resolve against.
+- `@intx/types/runtime-extensions` — product-neutral runtime-extension
+  descriptors, typed capability tokens and bindings, and generic enrollment,
+  artifact, authenticated-result, and conformance interfaces.
 - `@intx/types/sidecar` — hub-sidecar WebSocket wire frames.
 - `@intx/types/grant-wire` — grant-update wire frames pushed from
   the hub to the sidecar.

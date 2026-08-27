@@ -8,15 +8,10 @@ import type {
   RuntimeCapabilityBinding,
   RuntimeCapabilityToken,
 } from "./runtime-extensions";
-import type { XcodeExecutionExtension } from "./xcode-execution";
-
 /** Built-in capability keys owned by Interchange core. */
 export interface RuntimeCapabilityMap {
   /** The bound agent's message transport. */
   "mail.transport": MessageTransport;
-
-  /** @deprecated Product extensions should own typed capability tokens. */
-  "xcode.execution.v1": XcodeExecutionExtension;
 }
 
 export type RuntimeCapabilityKey = keyof RuntimeCapabilityMap;

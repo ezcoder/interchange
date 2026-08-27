@@ -29,7 +29,6 @@ import { hasProvider } from "@intx/inference";
 import { getLogger } from "@intx/log";
 import { createIsogitStore, createMailAuditStore } from "@intx/storage-isogit";
 import type { InferenceSource } from "@intx/types/runtime";
-import type { XcodeExecutionExtension } from "@intx/types/xcode-execution";
 
 import { materializeToolPackages } from "./tool-materialization";
 
@@ -54,8 +53,6 @@ export interface DefaultHarnessBuilderConfig {
    * per-apply loader receives a concrete value.
    */
   readonly registryMaxTarballBytes: number;
-  /** Optional enrolled, process-isolated Xcode host capability. */
-  readonly xcodeExecution?: XcodeExecutionExtension;
 }
 
 export function createDefaultHarnessBuilder(
@@ -186,9 +183,6 @@ export function createDefaultHarnessBuilder(
         address: agentAddress,
         capabilities: createHarnessRuntimeCapabilities({
           transport: agentTransport,
-          ...(config.xcodeExecution === undefined
-            ? {}
-            : { xcodeExecution: config.xcodeExecution }),
         }),
         onConnectorStateChanged,
       };

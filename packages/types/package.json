@@ -28,10 +28,6 @@
       "types": "./src/runtime-extensions.ts",
       "default": "./src/runtime-extensions.ts"
     },
-    "./xcode-execution": {
-      "types": "./src/xcode-execution.ts",
-      "default": "./src/xcode-execution.ts"
-    },
     "./sidecar": {
       "types": "./src/sidecar.ts",
       "default": "./src/sidecar.ts"

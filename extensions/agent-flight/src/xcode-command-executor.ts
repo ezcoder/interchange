@@ -9,7 +9,7 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 
-import { XCODE_EXECUTION_MAX_ARTIFACT_BYTES } from "@intx/types/xcode-execution";
+import { XCODE_EXECUTION_MAX_ARTIFACT_BYTES } from "./xcode-execution";
 
 import type { XcodeArtifactCandidate } from "./xcode-artifact-store";
 import {

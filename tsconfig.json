@@ -28,6 +28,7 @@
     { "path": "apps/hub" },
     { "path": "apps/admin-ui" },
     { "path": "apps/sidecar" },
+    { "path": "extensions/agent-flight" },
     { "path": "packages/inference-discovery" },
     { "path": "packages/inference-discovery-anthropic" },
     { "path": "packages/inference-discovery-google-genai" },

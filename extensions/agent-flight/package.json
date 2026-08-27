@@ -1,0 +1,34 @@
+{
+  "name": "@intx/agent-flight-extension",
+  "version": "0.1.0",
+  "license": "LGPL-2.1-only",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "agent-flight-xcode-enroll": "./bin/xcode-enroll",
+    "agent-flight-xcode-execution-child": "./bin/xcode-execution-child"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./xcode-execution": {
+      "types": "./src/xcode-execution.ts",
+      "default": "./src/xcode-execution.ts"
+    },
+    "./host": {
+      "types": "./src/xcode-extension-process.ts",
+      "default": "./src/xcode-extension-process.ts"
+    },
+    "./enrollment": {
+      "types": "./src/xcode-extension-enrollment.ts",
+      "default": "./src/xcode-extension-enrollment.ts"
+    }
+  },
+  "dependencies": {
+    "@intx/crypto-node": "workspace:*",
+    "@intx/types": "workspace:*",
+    "arktype": "catalog:"
+  }
+}

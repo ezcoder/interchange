@@ -6,17 +6,24 @@ import { type } from "arktype";
 import {
   verifyXcodeExecutionCancelAcknowledgementAuthentication,
   verifyXcodeExecutionResultAuthentication,
-} from "@intx/crypto-node";
+} from "./xcode-execution-auth";
 import { hexDecode } from "@intx/types";
 import {
+  bindRuntimeCapability,
+  type RuntimeCapabilityBinding,
+  type RuntimeExtension,
+} from "@intx/types/runtime-extensions";
+import {
+  AGENT_FLIGHT_XCODE_EXTENSION_DESCRIPTOR,
   getXcodeExecutionResultConformanceIssues,
+  XCODE_EXECUTION_CAPABILITY,
   XCODE_EXECUTION_CONTRACT_VERSION,
   XcodeExecutionCancelAcknowledgement,
   type XcodeExecutionCancelRequest,
   type XcodeExecutionExtension,
   type XcodeExecutionRequest,
   XcodeExecutionResult,
-} from "@intx/types/xcode-execution";
+} from "./xcode-execution";
 
 import { readXcodeExtensionEnrollment } from "./xcode-extension-enrollment";
 
@@ -57,7 +64,10 @@ const DEFAULT_CHILD_BINARY = fileURLToPath(
   import.meta.resolve("../bin/xcode-execution-child"),
 );
 
-export interface XcodeExecutionExtensionHost {
+export interface XcodeExecutionExtensionHost extends RuntimeExtension {
+  readonly descriptor: typeof AGENT_FLIGHT_XCODE_EXTENSION_DESCRIPTOR;
+  readonly capabilities: readonly RuntimeCapabilityBinding<XcodeExecutionExtension>[];
+  /** Compatibility handle for pre-containment hosts. */
   readonly extension: XcodeExecutionExtension;
   close(): Promise<void>;
 }
@@ -283,6 +293,10 @@ export async function createProcessIsolatedXcodeExecutionExtension(opts: {
   };
 
   return {
+    descriptor: AGENT_FLIGHT_XCODE_EXTENSION_DESCRIPTOR,
+    capabilities: [
+      bindRuntimeCapability(XCODE_EXECUTION_CAPABILITY, extension),
+    ],
     extension,
     async close(): Promise<void> {
       if (closed) return;

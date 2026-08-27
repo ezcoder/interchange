@@ -2,12 +2,12 @@ import { createPublicKey, sign as nodeSign } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
+import { importPrivateKeyBytes } from "@intx/crypto-node";
 import {
   digestXcodeExecutionPayload,
-  importPrivateKeyBytes,
   verifyXcodeExecutionCancelRequestAuthentication,
   verifyXcodeExecutionRequestAuthentication,
-} from "@intx/crypto-node";
+} from "./xcode-execution-auth";
 import { hexEncode } from "@intx/types";
 import {
   XCODE_EXECUTION_CONTRACT_VERSION,
@@ -16,7 +16,7 @@ import {
   type XcodeExecutionCancelRequest,
   type XcodeExecutionRequest,
   type XcodeExecutionResult,
-} from "@intx/types/xcode-execution";
+} from "./xcode-execution";
 
 import {
   createXcodeArtifactStore,

@@ -1,22 +1,20 @@
-import { describe, test, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { MessageTransport } from "@intx/types/runtime";
-import type { XcodeExecutionExtension } from "@intx/types/xcode-execution";
+import {
+  bindRuntimeCapability,
+  createRuntimeCapabilityToken,
+} from "@intx/types/runtime-extensions";
 
 import { createHarnessRuntimeCapabilities } from "./runtime-capabilities";
 
-// Minimal stand-in for MessageTransport. The factory passes the handle
-// through; it does not invoke any methods on it.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- test-only stand-in; factory never calls these methods
 const stubTransport = {} as unknown as MessageTransport;
-
-const stubXcodeExecution: XcodeExecutionExtension = {
-  contractVersion: "1.0",
-  execute: () => Promise.reject(new Error("not invoked")),
-  cancel: () => Promise.reject(new Error("not invoked")),
-};
+const echoToken = createRuntimeCapabilityToken<{ echo(value: string): string }>(
+  "reference.echo.v1",
+);
 
 describe("createHarnessRuntimeCapabilities", () => {
-  test("resolve('mail.transport') returns the supplied transport reference", () => {
+  test("resolves the supplied core transport reference", () => {
     const capabilities = createHarnessRuntimeCapabilities({
       transport: stubTransport,
     });
@@ -24,21 +22,22 @@ describe("createHarnessRuntimeCapabilities", () => {
     expect(capabilities.resolve("mail.transport")).toBe(stubTransport);
   });
 
-  test("resolves an explicitly supplied Xcode execution extension", () => {
+  test("passes an extension-owned typed capability through unchanged", () => {
+    const echo = { echo: (value: string) => value };
     const capabilities = createHarnessRuntimeCapabilities({
       transport: stubTransport,
-      xcodeExecution: stubXcodeExecution,
+      extensions: [bindRuntimeCapability(echoToken, echo)],
     });
 
-    expect(capabilities.resolve("xcode.execution.v1")).toBe(stubXcodeExecution);
+    expect(capabilities.resolve(echoToken)).toBe(echo);
   });
 
-  test("fails closed when the host does not supply Xcode execution", () => {
+  test("fails closed when an extension capability was not supplied", () => {
     const capabilities = createHarnessRuntimeCapabilities({
       transport: stubTransport,
     });
 
-    expect(() => capabilities.resolve("xcode.execution.v1")).toThrow(
+    expect(() => capabilities.resolve(echoToken)).toThrow(
       /not provided by the host/,
     );
   });

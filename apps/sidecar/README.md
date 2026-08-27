@@ -18,14 +18,6 @@ relocates the tarball cache (defaults to a subdirectory of the data
 dir), and the cache and registry size caps are read through
 `src/config.ts`.
 
-`SIDECAR_XCODE_EXTENSION_ENROLLMENT` optionally names an absolute
-`xcode.execution.v1` enrollment file. The sidecar then launches the
-process-isolated `xcode-execution-child`, verifies its enrolled Ed25519
-identity, and supplies the extension through the harness capability registry.
-Enrollment defaults to `disabled`, which never constructs the production
-executor. Simulator-only execution additionally requires a read-only snapshot
-manifest and configuration-bound host state created by
-`bin/xcode-enroll`; changing the JSON mode alone fails startup. The executor
-uses fixed-environment direct process-group spawning with no shell or generic
-argv surface. See `docs/XCODE_EXECUTION_EXTENSION.md` for the exact enrollment
-and startup procedure.
+Product extensions are not linked into this default application. Alternate
+hosts compose extension-owned typed capability bindings through the generic
+harness registry seam.

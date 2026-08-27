@@ -113,8 +113,9 @@ The keys may name either:
 
 - **Capability registry keys** consumed via a `RuntimeCapabilities`
   lookup (e.g. `mail.transport`, owned by `@intx/harness`'s
-  `createHarnessRuntimeCapabilities`). New capabilities are added to
-  `RuntimeCapabilityMap` in `@intx/types/runtime-capabilities`.
+  `createHarnessRuntimeCapabilities`). Core capabilities live in
+  `RuntimeCapabilityMap`; independently shipped extensions own typed tokens
+  and pass `RuntimeCapabilityBinding` values through the generic registry seam.
 - **BaseEnv-extension fields** the host populates directly on the env
   object (e.g. the `transport` and `address` fields `@intx/harness`'s
   `MailEnv` adds for mail tools).

@@ -15,14 +15,14 @@ import { hexEncode } from "@intx/types";
 import {
   XcodeExecutionCancelRequest,
   XcodeExecutionRequest,
-} from "@intx/types/xcode-execution";
+} from "./xcode-execution";
 
 import { createProcessIsolatedXcodeExecutionExtension } from "./xcode-extension-process";
 import type { XcodeExtensionEnrollment } from "./xcode-extension-enrollment";
 import { enrollProductionXcodeHost } from "./xcode-host-enrollment";
 import { createEnrolledWorkspaceSnapshot } from "./xcode-workspace-snapshot";
 
-const conformanceRoot = `${import.meta.dir}/../../../packages/types/conformance/xcode-execution/v1`;
+const conformanceRoot = `${import.meta.dir}/../conformance/xcode-execution/v1`;
 const temporaryDirectories: string[] = [];
 
 afterEach(async () => {

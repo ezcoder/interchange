@@ -2,14 +2,14 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { digestXcodeExecutionPayload } from "@intx/crypto-node";
+import { digestXcodeExecutionPayload } from "./xcode-execution-auth";
 import {
   XCODE_EXECUTION_CONTRACT_VERSION,
   type ArtifactManifest,
   type XcodeArtifact,
   type XcodeArtifactKind,
   type XcodeExecutionRequest,
-} from "@intx/types/xcode-execution";
+} from "./xcode-execution";
 
 export type XcodeArtifactCandidate = {
   readonly artifactId: string;

@@ -3,7 +3,7 @@ import { type } from "arktype";
 import {
   XcodeExecutionCancelRequest,
   XcodeExecutionRequest,
-} from "@intx/types/xcode-execution";
+} from "./xcode-execution";
 
 import { createProductionXcodeCommandExecutor } from "./xcode-command-executor";
 import { createXcodeExecutionCore } from "./xcode-execution-core";

@@ -2,16 +2,18 @@
 
 ## Status
 
-Contract version `1.0` is defined by
-`@intx/types/xcode-execution`. The sidecar includes its closed production
-executor, but enrollment remains disabled by default and requires a separate
-durable host-enrollment action before simulator-only execution can start. No
+Contract version `1.0` is defined and implemented entirely by
+`@intx/agent-flight-extension` under `extensions/agent-flight/`. Enrollment
+remains disabled by default and requires a separate durable host-enrollment
+action before simulator-only execution can start. The default Interchange hub
+and sidecar do not import, configure, or launch this product extension. No
 `xcodebuild`, `xcrun`, `simctl`, or RipCat invocation was performed while
-implementing this stage.
+implementing this containment migration.
 
-The canonical host capability key is `xcode.execution.v1`. Hosts explicitly
-supply an `XcodeExecutionExtension`; absence fails at capability resolution.
-There is no fallback to mail, the POSIX shell tool, a generic subprocess, or an
+The canonical host capability key remains `xcode.execution.v1`. An alternate
+host explicitly composes the extension's typed capability binding through the
+generic Interchange registry. Absence fails at capability resolution. There is
+no fallback to mail, the POSIX shell tool, a generic subprocess, or an
 HTTP/provider request.
 
 ## AgentFlight branch-plan boundary and integration provenance
@@ -30,10 +32,12 @@ approved source binding.
 The 2026-08-26 local integration target was verified at exact commit
 `7f3fdba7870862f404fdb351db2f7bb794053eda`, ten Xcode execution commits above
 local `origin/main` commit `2c43b57562129997f6688a8decac1f7f53f53800`.
-The governed worktree branch is
-`agentflight-r1-interchange-xcode-execution-20260826-3d68509e`. The separate
-source branch `feature/xcode-execution-contract` remains unchanged. No branch
-was pushed as part of this integration record.
+The original governed integration branch was
+`agentflight-r1-interchange-xcode-execution-20260826-3d68509e`. The containment
+migration is on
+`agentflight-r2-interchange-extension-containment-20260826-614a4da0`. The
+separate source branch `feature/xcode-execution-contract` remains unchanged.
+No branch was pushed as part of either local integration record.
 
 ## Closed operation vocabulary
 
@@ -115,16 +119,17 @@ progress-only alternative and no free-form tool output.
 Canonical JSON recursively sorts object keys, preserves array order, and uses
 JSON encoding for primitive values. Digests use the lowercase
 `sha256:<64 hex>` form. The enrolled extension key signs the ASCII digest
-string; key material is never accepted from the message. `@intx/crypto-node`
-exports digest and verification helpers, and the conformance corpus includes a
-signed terminal result plus its test-only public key.
+string; key material is never accepted from the message. The extension owns
+its canonicalization, digest, and verification helpers while reusing only the
+generic Ed25519 primitives from `@intx/crypto-node`. The conformance corpus
+includes a signed terminal result plus its test-only public key.
 
 ## Conformance corpus
 
 Fixtures live in:
 
 ```text
-packages/types/conformance/xcode-execution/v1/
+extensions/agent-flight/conformance/xcode-execution/v1/
 ```
 
 `manifest.json` identifies valid and invalid vectors and their validators. The
@@ -133,19 +138,21 @@ escalation, artifact correlation and byte-total drift, unsigned results, and
 cancellation authentication drift. The cryptographic test verifies the signed
 terminal fixture and rejects body or key-id tampering.
 
-## Sidecar host implementation
+## Extension-owned host implementation
 
-The sidecar now has an opt-in, enrolled host provider. Set
-`SIDECAR_XCODE_EXTENSION_ENROLLMENT` to an absolute path containing the shape
-in `docs/xcode-execution-enrollment.example.json`. If the variable is absent,
-`xcode.execution.v1` is not supplied to the harness. If enrollment or child
-identity validation fails, sidecar startup fails rather than falling back to a
-shell or another transport.
+`createProcessIsolatedXcodeExecutionExtension` is exported from
+`@intx/agent-flight-extension/host`. It accepts an absolute enrollment path
+using the shape in `extensions/agent-flight/docs/xcode-execution-enrollment.example.json`.
+The returned runtime extension exposes its product descriptor, typed
+capability bindings, compatibility `.extension` handle, and `close()` method.
+An alternate host passes `host.capabilities` through the generic harness
+registry seam. The default `apps/hub` and `apps/sidecar` never import this
+package.
 
-The parent launches `bin/xcode-execution-child` with `process.execPath`, an
-empty inherited environment, fixed stdin/stdout NDJSON pipes, and the one
-operator-selected enrollment path. The parent verifies the child's enrolled
-key in its ready frame and verifies every result and cancellation
+The parent launches the extension-owned `bin/xcode-execution-child` with
+`process.execPath`, an empty inherited environment, fixed stdin/stdout NDJSON
+pipes, and the one operator-selected enrollment path. It verifies the child's
+enrolled key in its ready frame and verifies every result and cancellation
 acknowledgement before returning it through `XcodeExecutionExtension`. A child
 crash rejects all pending calls; it cannot silently route them elsewhere.
 
@@ -262,11 +269,11 @@ export RIPCAT_SIMULATOR_ID=THE_ALREADY_CHOSEN_SIMULATOR_UDID
 mkdir -p "$XCODE_ENROLLMENT_DIR" "$XCODE_SNAPSHOTS_DIR" "$XCODE_STATE_DIR"
 chmod 700 "$XCODE_ENROLLMENT_DIR" "$XCODE_SNAPSHOTS_DIR" "$XCODE_STATE_DIR"
 
-apps/sidecar/bin/xcode-enroll key \
+extensions/agent-flight/bin/xcode-enroll key \
   --private-key "$XCODE_EXTENSION_KEY" \
   --key-id xcode_extension_ripcat_01
 
-apps/sidecar/bin/xcode-enroll workspace \
+extensions/agent-flight/bin/xcode-enroll workspace \
   --source "$RIPCAT_SOURCE" \
   --snapshots-dir "$XCODE_SNAPSHOTS_DIR" \
   --workspace-id workspace_ripcat_snapshot_01 \
@@ -285,8 +292,9 @@ the snapshot. It does not discover or boot a simulator; the operator supplies
 the already reviewed UDID.
 
 Create `$XCODE_ENROLLMENT` from
-`docs/xcode-execution-enrollment.example.json` with mode `0600`. Copy the exact
-`extension` object printed by the key command and the exact workspace object in
+`extensions/agent-flight/docs/xcode-execution-enrollment.example.json` with
+mode `0600`. Copy the exact `extension` object printed by the key command and
+the exact workspace object in
 `$RIPCAT_WORKSPACE`. Set `storageDir` to `$XCODE_STATE_DIR`; set a stable local
 `host.hostId`; and install the tenant's request, approval, and cancellation
 public keys. Keep this value initially:
@@ -295,19 +303,21 @@ public keys. Keep this value initially:
 "executionMode": "disabled"
 ```
 
-Verify the prepared snapshot and run the sidecar in fail-closed mode:
+Verify the prepared snapshot:
 
 ```bash
 chmod 600 "$XCODE_ENROLLMENT"
-apps/sidecar/bin/xcode-enroll verify --enrollment "$XCODE_ENROLLMENT"
-SIDECAR_XCODE_EXTENSION_ENROLLMENT="$XCODE_ENROLLMENT" \
-  bun bin/dev.ts --no-admin-ui
+extensions/agent-flight/bin/xcode-enroll verify --enrollment "$XCODE_ENROLLMENT"
 ```
 
-That startup supplies the capability but cannot execute a command. Stop the
-sidecar before changing enrollment. Only after the snapshot values, simulator
-UDID, tenant keys, and first RipCat request/approval have been reviewed, change
-the one field to:
+An alternate host may now instantiate the process-isolated extension and pass
+`host.capabilities` to `createHarnessRuntimeCapabilities({ transport,
+extensions: host.capabilities })`. In disabled mode, a valid allowlisted request
+ends in a signed `policy_rejected` terminal and no command runs. The default
+sidecar deliberately has no enrollment variable or extension import.
+
+Only after the snapshot values, simulator UDID, tenant keys, and first RipCat
+request/approval have been reviewed, change the one field to:
 
 ```json
 "executionMode": "simulator_only"
@@ -316,15 +326,41 @@ the one field to:
 Then explicitly bind and verify the production host state:
 
 ```bash
-apps/sidecar/bin/xcode-enroll host --enrollment "$XCODE_ENROLLMENT"
-apps/sidecar/bin/xcode-enroll verify --enrollment "$XCODE_ENROLLMENT"
-SIDECAR_XCODE_EXTENSION_ENROLLMENT="$XCODE_ENROLLMENT" \
-  bun bin/dev.ts --no-admin-ui
+extensions/agent-flight/bin/xcode-enroll host --enrollment "$XCODE_ENROLLMENT"
+extensions/agent-flight/bin/xcode-enroll verify --enrollment "$XCODE_ENROLLMENT"
 ```
 
-These final commands still do not submit an execution request. The first
+An AgentFlight-owned host must be restarted against that enrollment before it
+can expose the typed capability binding. These commands still do not submit an
+execution request. The first
 RipCat simulator-only package must resolve `xcode.execution.v1` and submit the
 separately authenticated request whose source, snapshot, stage, operation,
 limits, approval, and delivery fields exactly match this enrollment. No real
 RipCat or Apple tool invocation was performed while implementing or testing
 this stage.
+
+## Containment migration and compatibility
+
+The wire contract is unchanged at version `1.0`: capability key, schemas,
+digests, authentication, artifact policy, reservation semantics, closed command
+plans, process isolation, and conformance vectors are byte-compatible with the
+pre-containment implementation. Existing enrollment JSON remains valid.
+
+Source imports and launch ownership changed intentionally:
+
+- `@intx/types/xcode-execution` moved to
+  `@intx/agent-flight-extension/xcode-execution`;
+- Xcode-specific crypto helpers moved from `@intx/crypto-node` to
+  `@intx/agent-flight-extension`;
+- sidecar-local host, planner, executor, enrollment, and artifact modules moved
+  into `extensions/agent-flight/src/`;
+- sidecar-local enrollment binaries moved to `extensions/agent-flight/bin/`;
+- default `apps/hub` and `apps/sidecar` no longer recognize an Xcode enrollment
+  environment variable or auto-launch the extension.
+
+Consumers that previously passed `xcodeExecution` to the harness now pass the
+typed bindings returned by the extension host through the generic `extensions`
+option. The returned host retains `.extension` for source-level adapter
+compatibility, but new code should resolve `XCODE_EXECUTION_CAPABILITY` from the
+generic registry. This is a composition migration, not a wire-protocol
+revision.

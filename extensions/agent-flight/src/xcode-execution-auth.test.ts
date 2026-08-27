@@ -6,7 +6,7 @@ import {
   XcodeExecutionCancelRequest,
   XcodeExecutionRequest,
   XcodeExecutionResult,
-} from "@intx/types/xcode-execution";
+} from "./xcode-execution";
 
 import {
   canonicalizeXcodeExecutionPayload,
@@ -17,7 +17,7 @@ import {
   verifyXcodeExecutionResultAuthentication,
 } from "./xcode-execution-auth";
 
-const fixtureRoot = `${import.meta.dir}/../../types/conformance/xcode-execution/v1`;
+const fixtureRoot = `${import.meta.dir}/../conformance/xcode-execution/v1`;
 
 async function readFixtures() {
   const result = XcodeExecutionResult.assert(

@@ -17,7 +17,7 @@ import path from "node:path";
 
 import { type } from "arktype";
 
-import { digestXcodeExecutionPayload } from "@intx/crypto-node";
+import { digestXcodeExecutionPayload } from "./xcode-execution-auth";
 
 import type { XcodeWorkspaceEnrollment } from "./xcode-extension-enrollment";
 

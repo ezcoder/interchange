@@ -1,10 +1,29 @@
 import { type } from "arktype";
+import {
+  createRuntimeCapabilityToken,
+  type RuntimeExtensionConformance,
+  type RuntimeExtensionDescriptor,
+} from "@intx/types/runtime-extensions";
 
 /** Immutable wire version for the first Xcode execution extension contract. */
 export const XCODE_EXECUTION_CONTRACT_VERSION = "1.0" as const;
 
 /** Canonical runtime-capability key used to resolve an Xcode executor. */
 export const XCODE_EXECUTION_CAPABILITY_KEY = "xcode.execution.v1" as const;
+
+/** Product-owned token used with Interchange's generic capability registry. */
+export const XCODE_EXECUTION_CAPABILITY =
+  createRuntimeCapabilityToken<XcodeExecutionExtension>(
+    XCODE_EXECUTION_CAPABILITY_KEY,
+  );
+
+/** Product-owned descriptor discoverable without teaching core about Xcode. */
+export const AGENT_FLIGHT_XCODE_EXTENSION_DESCRIPTOR: RuntimeExtensionDescriptor =
+  Object.freeze({
+    id: "agent-flight.xcode-execution",
+    version: XCODE_EXECUTION_CONTRACT_VERSION,
+    capabilities: Object.freeze([XCODE_EXECUTION_CAPABILITY_KEY]),
+  });
 
 /** Protocol ceilings. A request may choose lower limits but never higher ones. */
 export const XCODE_EXECUTION_MAX_TIMEOUT_MS = 30 * 60 * 1000;
@@ -582,6 +601,14 @@ export function getXcodeExecutionResultConformanceIssues(
 
   return [...new Set(issues)];
 }
+
+/** Product-owned conformance hook consumed through the generic core seam. */
+export const XCODE_EXECUTION_CONFORMANCE: RuntimeExtensionConformance<
+  XcodeExecutionRequest,
+  XcodeExecutionResult
+> = Object.freeze({
+  getResultIssues: getXcodeExecutionResultConformanceIssues,
+});
 
 function sameBinding(
   left: XcodeExecutionBinding,

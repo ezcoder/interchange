@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { XcodeExecutionRequest } from "@intx/types/xcode-execution";
+import { XcodeExecutionRequest } from "./xcode-execution";
 
 import {
   createXcodeCommandExecutorForTests,
@@ -16,7 +16,7 @@ import {
 } from "./xcode-command-plan";
 import type { XcodeWorkspaceEnrollment } from "./xcode-extension-enrollment";
 
-const contractFixture = `${import.meta.dir}/../../../packages/types/conformance/xcode-execution/v1/valid/request-xcodebuild.json`;
+const contractFixture = `${import.meta.dir}/../conformance/xcode-execution/v1/valid/request-xcodebuild.json`;
 const temporaryDirectories: string[] = [];
 
 afterEach(async () => {

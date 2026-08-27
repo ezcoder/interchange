@@ -7,7 +7,7 @@ import {
   XcodeExecutionRequest,
   XcodeExecutionResult,
   type XcodeExecutionCancelRequest,
-} from "@intx/types/xcode-execution";
+} from "./xcode-execution";
 
 const StoredReservation = type({
   "+": "reject",

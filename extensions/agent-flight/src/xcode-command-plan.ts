@@ -5,7 +5,7 @@ import type {
   XcodeArtifactKind,
   XcodeExecutionOperation,
   XcodeExecutionRequest,
-} from "@intx/types/xcode-execution";
+} from "./xcode-execution";
 
 import type { XcodeWorkspaceEnrollment } from "./xcode-extension-enrollment";
 

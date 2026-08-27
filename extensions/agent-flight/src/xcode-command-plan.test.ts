@@ -6,13 +6,13 @@ import path from "node:path";
 import {
   XcodeExecutionRequest,
   type XcodeExecutionOperation,
-} from "@intx/types/xcode-execution";
+} from "./xcode-execution";
 
 import { createXcodeCommandPlan, XcodePolicyError } from "./xcode-command-plan";
 import type { XcodeWorkspaceEnrollment } from "./xcode-extension-enrollment";
 
 const fixtureRoot = `${import.meta.dir}/../test-fixtures/xcode-execution`;
-const contractFixture = `${import.meta.dir}/../../../packages/types/conformance/xcode-execution/v1/valid/request-xcodebuild.json`;
+const contractFixture = `${import.meta.dir}/../conformance/xcode-execution/v1/valid/request-xcodebuild.json`;
 const temporaryDirectories: string[] = [];
 
 async function makeWorkspace() {
