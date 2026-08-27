@@ -25,6 +25,9 @@ see [`LAYOUT.md`](../LAYOUT.md).
 - [`HARNESS_DESIGN.md`](./HARNESS_DESIGN.md) — agent harness
   implementation. How the sidecar manages harnesses on behalf of
   the hub.
+- [`RUNTIME_EXTENSIONS.md`](./RUNTIME_EXTENSIONS.md) — product-neutral
+  extension descriptors, typed capability composition, dependency direction,
+  and mechanical containment gates.
 - [`INFERENCE.md`](./INFERENCE.md) — inference layer. Provider
   adapters, streaming, tool execution, context management, token
   accounting.
