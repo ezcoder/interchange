@@ -12,7 +12,10 @@ import path from "node:path";
 
 import { generateKeyPair } from "@intx/crypto-node";
 import { hexEncode } from "@intx/types";
+import { createRuntimeCapabilities } from "@intx/types/runtime-capabilities";
 import {
+  AGENT_FLIGHT_XCODE_EXTENSION_DESCRIPTOR,
+  XCODE_EXECUTION_CAPABILITY,
   XcodeExecutionCancelRequest,
   XcodeExecutionRequest,
 } from "./xcode-execution";
@@ -113,6 +116,15 @@ describe("process-isolated Xcode extension", () => {
       enrollmentPath,
     });
     try {
+      expect(host.descriptor).toBe(AGENT_FLIGHT_XCODE_EXTENSION_DESCRIPTOR);
+      const composedCapabilities = createRuntimeCapabilities(
+        {},
+        host.capabilities,
+      );
+      expect(composedCapabilities.resolve(XCODE_EXECUTION_CAPABILITY)).toBe(
+        host.extension,
+      );
+
       const request = XcodeExecutionRequest.assert(
         await Bun.file(
           `${conformanceRoot}/valid/request-xcodebuild.json`,
