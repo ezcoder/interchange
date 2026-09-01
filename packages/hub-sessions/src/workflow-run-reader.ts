@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import git from "isomorphic-git";
 
 import type { RepoId } from "./repo-store/types";
@@ -19,6 +20,22 @@ export type WorkflowRunEvent = {
   type: string;
   body: Record<string, unknown>;
 };
+
+/**
+ * A bounded, JSON-decodable output of one explicitly selected completed
+ * workflow step. This is deliberately narrower than a generic blob reader:
+ * callers must name the step whose output their workflow contract permits
+ * them to consume.
+ */
+export type WorkflowRunStepOutput = {
+  ref: string;
+  sha256: string;
+  value: unknown;
+};
+
+const MAX_STEP_OUTPUT_BYTES = 256 * 1024;
+const BLOB_REF_RE = /^blob:([a-f0-9]{64})$/;
+const INLINE_PREFIX = "inline:";
 
 const EVENT_FILENAME_RE = /^(0|[1-9][0-9]*)\.json$/;
 
@@ -58,6 +75,17 @@ export interface WorkflowRunReader {
     ref: string,
     runId: string,
   ): Promise<WorkflowRunEvent[]>;
+  /**
+   * Resolve the latest completed output for the named step from the same
+   * committed run tree as its event. Only bounded, valid JSON is returned.
+   * `null` means the run/step has not produced an output yet.
+   */
+  readStepOutput(
+    repoId: RepoId,
+    ref: string,
+    runId: string,
+    stepId: string,
+  ): Promise<WorkflowRunStepOutput | null>;
 }
 
 export function createWorkflowRunReader(
@@ -163,5 +191,83 @@ export function createWorkflowRunReader(
     return events;
   }
 
-  return { listRunIds, readRunEvents };
+  async function readStepOutput(
+    repoId: RepoId,
+    ref: string,
+    runId: string,
+    stepId: string,
+  ): Promise<WorkflowRunStepOutput | null> {
+    const dir = repoDirOrNull(repoId);
+    if (dir === null) return null;
+    const oid = await resolveRefOrNull(dir, ref);
+    if (oid === null) return null;
+    const events = await readRunEvents(repoId, ref, runId);
+    const completed = [...events].reverse().find((event) => {
+      if (event.type !== "StepCompleted" || event.body["stepId"] !== stepId) {
+        return false;
+      }
+      const output = event.body["output"] as unknown;
+      return typeof output === "object" && output !== null && !Array.isArray(output)
+        && typeof (output as Record<string, unknown>)["ref"] === "string";
+    });
+    if (completed === undefined) return null;
+    const output = completed.body["output"] as Record<string, unknown>;
+    const outputRef = output["ref"];
+    if (typeof outputRef !== "string") {
+      // Kept defensive even though the selection predicate above verifies it:
+      // event payloads are untrusted committed data.
+      throw new Error(`workflow-run reader: output for step ${stepId} has no string ref`);
+    }
+    const bytes = await resolveOutputBytes(dir, oid, runId, outputRef);
+    if (bytes.byteLength > MAX_STEP_OUTPUT_BYTES) {
+      throw new Error(
+        `workflow-run reader: output for step ${stepId} exceeds the ${String(MAX_STEP_OUTPUT_BYTES)} byte projection limit`,
+      );
+    }
+    let value: unknown;
+    try {
+      value = JSON.parse(new TextDecoder().decode(bytes));
+    } catch (cause) {
+      throw new Error(
+        `workflow-run reader: output for step ${stepId} is not valid JSON`,
+        { cause },
+      );
+    }
+    return {
+      ref: outputRef,
+      sha256: `sha256:${createHash("sha256").update(bytes).digest("hex")}`,
+      value,
+    };
+  }
+
+  return { listRunIds, readRunEvents, readStepOutput };
+}
+
+async function resolveOutputBytes(
+  dir: string,
+  oid: string,
+  runId: string,
+  ref: string,
+): Promise<Uint8Array> {
+  if (ref.startsWith(INLINE_PREFIX)) {
+    return new TextEncoder().encode(ref.slice(INLINE_PREFIX.length));
+  }
+  const match = BLOB_REF_RE.exec(ref);
+  if (match === null || match[1] === undefined) {
+    throw new Error("workflow-run reader: output ref is not an inline or canonical blob ref");
+  }
+  try {
+    const { blob } = await git.readBlob({
+      fs,
+      dir,
+      oid,
+      filepath: `runs/${runId}/blobs/${match[1]}`,
+    });
+    return blob;
+  } catch (cause) {
+    throw new Error(
+      `workflow-run reader: blob output ${match[1]} for run ${runId} is unavailable in the committed run tree`,
+      { cause },
+    );
+  }
 }

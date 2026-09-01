@@ -128,6 +128,17 @@ const WorkflowRunEventsResponse = type({
   events: WorkflowRunEventResponse.array(),
 });
 
+// A workflow consumer may hydrate only an explicitly named completed step,
+// never an arbitrary path in the run repository. The response remains a
+// generic workflow primitive: callers own any higher-level result schema.
+const WorkflowRunStepOutputResponse = type({
+  runId: "string",
+  stepId: "string",
+  ref: "string",
+  sha256: "string",
+  value: "unknown",
+});
+
 function formatRunEvent(event: WorkflowRunEvent) {
   return { seq: event.seq, type: event.type, body: event.body };
 }
@@ -672,6 +683,79 @@ export function createWorkflowRoutes({
         runId,
       );
       return c.json({ runId, events: events.map(formatRunEvent) });
+    },
+  );
+
+  app.get(
+    "/:deploymentId/runs/:runId/steps/:stepId/output",
+    requireGrant(idResource("workflow-run", "deploymentId"), "read"),
+    describeRoute({
+      tags: ["Workflows"],
+      summary: "Read one completed workflow step output",
+      description:
+        "Hydrates the latest completed output for an explicitly named step from the committed workflow-run tree. Output is bounded JSON and includes a SHA-256 digest; this route is not a general blob reader.",
+      responses: {
+        200: {
+          description: "Bounded step output",
+          content: {
+            "application/json": {
+              schema: resolver(WorkflowRunStepOutputResponse),
+            },
+          },
+        },
+        404: {
+          description: "Workflow deployment, run, or completed step output not found",
+          content: { "application/json": { schema: resolver(ErrorResponse) } },
+        },
+        413: {
+          description: "Step output exceeds the projection limit",
+          content: { "application/json": { schema: resolver(ErrorResponse) } },
+        },
+        422: {
+          description: "Step output is not a supported JSON output reference",
+          content: { "application/json": { schema: resolver(ErrorResponse) } },
+        },
+      },
+    }),
+    async (c) => {
+      const tenant = c.get("tenant");
+      const deploymentId = c.req.param("deploymentId");
+      const runId = c.req.param("runId");
+      const stepId = c.req.param("stepId");
+      const row = await db.query.workflowDeployment.findFirst({
+        where: and(
+          eq(workflowDeployment.id, deploymentId),
+          eq(workflowDeployment.tenantId, tenant.id),
+        ),
+      });
+      if (!row) {
+        return c.json(
+          { error: { code: "not_found", message: "Workflow deployment not found" } },
+          404,
+        );
+      }
+      try {
+        const output = await runReader.readStepOutput(
+          workflowRunRepoId(deploymentId, tenant.domain),
+          WORKFLOW_RUN_REF,
+          runId,
+          stepId,
+        );
+        if (!output) {
+          return c.json(
+            { error: { code: "not_found", message: "Completed step output not found" } },
+            404,
+          );
+        }
+        return c.json({ runId, stepId, ...output });
+      } catch (cause) {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        const status = message.includes("projection limit") ? 413 : 422;
+        return c.json(
+          { error: { code: "invalid_step_output", message } },
+          status,
+        );
+      }
     },
   );
 
